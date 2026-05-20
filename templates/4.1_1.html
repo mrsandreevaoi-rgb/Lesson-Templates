@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Template 4.1 — Choose and click</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@4.5.0/dist/reveal.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@4.5.0/dist/theme/white.css" />
+
+  <style>
+    :root {
+      --color-primary:       #9762FD;
+      --color-primary-light: #f1e9fb;
+      --color-primary-soft:  #F8F5FF;
+      --color-accent:        #FE8B21;
+      --color-correct:       #70d65c;
+      --color-correct-light: #e8fce4;
+      --color-text:          #020617;
+      --color-white:         #ffffff;
+      --color-primary-hover: #7e45e8;
+      --color-text-muted:    #475569;
+      --color-border:        #e2d5f8;
+
+      --font-base:    'Inter', system-ui, sans-serif;
+      --fw-medium:    500;
+      --fw-semibold:  600;
+
+      --fs-sm:   0.875rem;
+      --fs-base: 1rem;
+      --fs-md:   1.125rem;
+      --fs-lg:   1.375rem;
+      --fs-xl:   1.75rem;
+      --fs-2xl:  2.25rem;
+
+      --radius-sm:   8px;
+      --radius-md:   14px;
+      --radius-lg:   20px;
+      --radius-xl:   28px;
+      --radius-pill: 50px;
+      --radius-full: 50%;
+
+      --shadow-sm:      0 1px 4px rgba(151,98,253,0.08);
+      --shadow-md:      0 4px 16px rgba(151,98,253,0.14);
+      --shadow-lg:      0 8px 32px rgba(151,98,253,0.20);
+      --shadow-correct: 0 4px 16px rgba(112,214,92,0.35);
+
+      --ease-out:      cubic-bezier(0.22,1,0.36,1);
+      --duration-fast: 150ms;
+      --duration-base: 240ms;
+    }
+
+    .reveal-viewport { background: #ffffff !important; }
+    .reveal { font-family: var(--font-base) !important; }
+    .reveal .slides { text-align: left !important; }
+    .reveal .slides section {
+      top: 0 !important;
+      margin-top: 0 !important;
+      padding: 0 !important;
+    }
+
+    .slide-root {
+      width: 1600px;
+      height: 900px;
+      background: #ffffff;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-base);
+      overflow: hidden;
+    }
+
+    /* ── Blobs ── */
+    .blob {
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+    .blob-1 {
+      width: 500px; height: 500px;
+      top: -160px; right: -140px;
+      background: radial-gradient(circle, var(--color-primary-light) 0%, transparent 70%);
+    }
+    .blob-2 {
+      width: 320px; height: 320px;
+      bottom: -90px; left: -80px;
+      background: radial-gradient(circle, #fff6ee 0%, transparent 70%);
+    }
+
+    /* ── Instruction badge ── */
+    .instruction-badge {
+      position: absolute;
+      top: 40px;
+      left: 56px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--color-primary-light);
+      border-radius: var(--radius-pill);
+      padding: 8px 20px 8px 8px;
+      z-index: 10;
+    }
+
+    .badge-icon {
+      width: 40px;
+      height: 40px;
+      background: var(--color-white);
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow-sm);
+      flex-shrink: 0;
+    }
+
+    .badge-icon svg { width: 28px; height: 28px; }
+
+    .badge-label {
+      font-family: var(--font-base);
+      font-weight: var(--fw-semibold);
+      font-size: var(--fs-sm);
+      color: var(--color-primary);
+      white-space: nowrap;
+    }
+
+    /* ── Buttons row ── */
+    .buttons-row {
+      display: flex;
+      gap: 40px;
+      align-items: flex-start;
+      justify-content: center;
+    }
+
+    /* ── Image button ── */
+    .img-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0;
+      cursor: pointer;
+      position: relative;
+      background: none;
+      border: none;
+      padding: 0;
+      outline: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Image container */
+    .img-btn__frame {
+      width: 320px;
+      height: 320px;
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+      position: relative;
+      border: 3px solid var(--color-border);
+      box-shadow: var(--shadow-md);
+      transition:
+        border-color var(--duration-base) var(--ease-out),
+        box-shadow   var(--duration-base) var(--ease-out),
+        transform    var(--duration-fast) var(--ease-out);
+      background: var(--color-primary-soft);
+    }
+
+    .img-btn:hover .img-btn__frame {
+      border-color: var(--color-primary);
+      box-shadow: var(--shadow-lg);
+      transform: translateY(-4px);
+    }
+
+    .img-btn.selected .img-btn__frame {
+      border-color: var(--color-correct);
+      box-shadow: var(--shadow-correct);
+      transform: translateY(-4px);
+    }
+
+    .img-btn__frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      pointer-events: none;
+      transition: transform var(--duration-base) var(--ease-out);
+    }
+
+    .img-btn:hover .img-btn__frame img {
+      transform: scale(1.04);
+    }
+
+    /* Image placeholder */
+    .img-placeholder {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      background: linear-gradient(135deg, var(--color-primary-light), var(--color-primary-soft));
+    }
+
+    .img-placeholder span {
+      font-family: var(--font-base);
+      font-size: 0.65rem;
+      font-weight: var(--fw-semibold);
+      color: var(--color-text-muted);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 0 12px;
+      text-align: center;
+      word-break: break-all;
+    }
+
+    /* ── Checkmark overlay ── */
+    .img-btn__check {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-full);
+      background: var(--color-correct);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 0 #4cad38, 0 6px 16px rgba(112,214,92,0.4);
+      opacity: 0;
+      transform: scale(0.5);
+      transition:
+        opacity  var(--duration-base) var(--ease-out),
+        transform var(--duration-base) var(--ease-out);
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .img-btn__check svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    .img-btn.selected .img-btn__check {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* ── Card number dot ── */
+    .card-number {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-full);
+      background: rgba(255,255,255,0.9);
+      color: var(--color-primary);
+      font-family: var(--font-base);
+      font-weight: var(--fw-semibold);
+      font-size: var(--fs-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2;
+      pointer-events: none;
+      transition: background var(--duration-base), color var(--duration-base);
+    }
+
+    .img-btn.selected .card-number {
+      background: var(--color-correct);
+      color: var(--color-white);
+    }
+  </style>
+</head>
+<body>
+
+<div class="reveal">
+  <div class="slides">
+    <section>
+      <div class="slide-root" id="slide-4-1">
+
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+
+        <!-- ── Instruction Badge ── -->
+        <div class="instruction-badge">
+          <div class="badge-icon">
+            <!-- Think icon -->
+            <svg width="52" height="52" viewBox="0 0 52 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <ellipse cx="26" cy="30" rx="16" ry="12" fill="#7e45e8" opacity="0.2" transform="translate(1 2)"/>
+              <path d="M26 11 C18 11 12 17 12 24 C12 30 15 33.5 20 35 C20 38 22 40 26 40 C30 40 32 38 32 35 C37 33.5 40 30 40 24 C40 17 34 11 26 11Z" fill="#9762FD"/>
+              <ellipse cx="21" cy="17" rx="4" ry="3" fill="#c4a0fe" opacity="0.4"/>
+              <ellipse cx="31" cy="16" rx="3" ry="2.5" fill="#c4a0fe" opacity="0.3"/>
+              <path d="M22.5 22c0-1.933 1.567-3.5 3.5-3.5s3.5 1.567 3.5 3.5c0 1.5-1 2.5-2.5 3l-.5 2" stroke="white" stroke-width="2" stroke-linecap="round" fill="none"/>
+              <circle cx="26" cy="31" r="1.2" fill="white"/>
+            </svg>
+          </div>
+          <span class="badge-label">Choose and click</span>
+        </div>
+
+        <!-- ── Buttons row ── -->
+        <div class="buttons-row">
+
+          <!-- Button 1 -->
+          <button class="img-btn" id="{{BUTTON_ID_1}}" onclick="toggleBtn(this)">
+            <div class="img-btn__frame">
+              <div class="card-number">1</div>
+              <img src="{{IMAGE_URL_1}}" alt="option 1"
+                onerror="this.style.display='none'; this.parentElement.querySelector('.img-placeholder').style.display='flex';"/>
+              <div class="img-placeholder" style="display:none;">
+                <svg width="48" height="48" viewBox="0 0 52 52" fill="none">
+                  <rect x="6" y="10" width="40" height="32" rx="6" fill="#9762FD" opacity="0.12"/>
+                  <circle cx="19" cy="22" r="5" fill="#9762FD" opacity="0.3"/>
+                  <path d="M6 34l12-10 8 7 6-5 14 10" stroke="#9762FD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.4"/>
+                </svg>
+                <span>{{IMAGE_URL_1}}</span>
+              </div>
+              <!-- Checkmark -->
+              <div class="img-btn__check">
+                <svg viewBox="0 0 22 22" fill="none">
+                  <path d="M4 11l5 5 9-9" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+            </div>
+          </button>
+
+          <!-- Button 2 -->
+          <button class="img-btn" id="{{BUTTON_ID_2}}" onclick="toggleBtn(this)">
+            <div class="img-btn__frame">
+              <div class="card-number">2</div>
+              <img src="{{IMAGE_URL_2}}" alt="option 2"
+                onerror="this.style.display='none'; this.parentElement.querySelector('.img-placeholder').style.display='flex';"/>
+              <div class="img-placeholder" style="display:none;">
+                <svg width="48" height="48" viewBox="0 0 52 52" fill="none">
+                  <rect x="6" y="10" width="40" height="32" rx="6" fill="#9762FD" opacity="0.12"/>
+                  <circle cx="19" cy="22" r="5" fill="#9762FD" opacity="0.3"/>
+                  <path d="M6 34l12-10 8 7 6-5 14 10" stroke="#9762FD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.4"/>
+                </svg>
+                <span>{{IMAGE_URL_2}}</span>
+              </div>
+              <div class="img-btn__check">
+                <svg viewBox="0 0 22 22" fill="none">
+                  <path d="M4 11l5 5 9-9" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+            </div>
+          </button>
+
+          <!-- Button 3 -->
+          <button class="img-btn" id="{{BUTTON_ID_3}}" onclick="toggleBtn(this)">
+            <div class="img-btn__frame">
+              <div class="card-number">3</div>
+              <img src="{{IMAGE_URL_3}}" alt="option 3"
+                onerror="this.style.display='none'; this.parentElement.querySelector('.img-placeholder').style.display='flex';"/>
+              <div class="img-placeholder" style="display:none;">
+                <svg width="48" height="48" viewBox="0 0 52 52" fill="none">
+                  <rect x="6" y="10" width="40" height="32" rx="6" fill="#9762FD" opacity="0.12"/>
+                  <circle cx="19" cy="22" r="5" fill="#9762FD" opacity="0.3"/>
+                  <path d="M6 34l12-10 8 7 6-5 14 10" stroke="#9762FD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.4"/>
+                </svg>
+                <span>{{IMAGE_URL_3}}</span>
+              </div>
+              <div class="img-btn__check">
+                <svg viewBox="0 0 22 22" fill="none">
+                  <path d="M4 11l5 5 9-9" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+            </div>
+          </button>
+
+        </div><!-- /buttons-row -->
+
+      </div><!-- /slide-root -->
+    </section>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@4.5.0/dist/reveal.js"></script>
+<script>
+  Reveal.initialize({
+    width:  1600,
+    height: 900,
+    margin: 0,
+    controls: false,
+    progress: false,
+    history:  false,
+    center:   false,
+    transition: 'none',
+    backgroundTransition: 'none',
+  });
+
+  /* ────────────────────────────────────────────────
+     CHECKBOX LOGIC — independent toggles
+  ──────────────────────────────────────────────── */
+  const slideId = '4-1';
+
+  function toggleBtn(btn) {
+    btn.classList.toggle('selected');
+    const state = btn.classList.contains('selected') ? 'selected' : 'unselected';
+
+    document.dispatchEvent(new CustomEvent('slide:stateChange', {
+      detail: { slideId, elementId: btn.id, state }
+    }));
+  }
+
+  /* ── Sync: receive ── */
+  document.addEventListener('slide:remoteChange', (e) => {
+    const { elementId, state } = e.detail;
+    const btn = document.getElementById(elementId);
+    if (!btn) return;
+    if (state === 'selected')   btn.classList.add('selected');
+    if (state === 'unselected') btn.classList.remove('selected');
+  });
+
+  /* ── Reset on slide change ── */
+  Reveal.on('slidechanged', () => {
+    document.querySelectorAll('.img-btn').forEach(b => b.classList.remove('selected'));
+  });
+</script>
+
+</body>
+</html>

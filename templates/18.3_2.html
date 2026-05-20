@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Template — Look, say and match</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@4.5.0/dist/reveal.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@4.5.0/dist/theme/white.css" />
+
+  <style>
+    :root {
+      --color-primary:       #9762FD;
+      --color-primary-light: #f1e9fb;
+      --color-primary-soft:  #F8F5FF;
+      --color-accent:        #FE8B21;
+      --color-correct:       #70d65c;
+      --color-correct-light: #e8fce4;
+      --color-text:          #020617;
+      --color-white:         #ffffff;
+      --color-primary-hover: #7e45e8;
+      --color-text-muted:    #475569;
+      --color-border:        #e2d5f8;
+
+      --font-base:   'Inter', system-ui, sans-serif;
+      --fw-medium:   500;
+      --fw-semibold: 600;
+      --fs-sm:  0.875rem;
+      --fs-lg:  1.375rem;
+
+      --radius-md:   14px;
+      --radius-lg:   20px;
+      --radius-xl:   28px;
+      --radius-pill: 50px;
+      --radius-full: 50%;
+
+      --shadow-sm:      0 1px 4px rgba(151,98,253,0.08);
+      --shadow-md:      0 4px 16px rgba(151,98,253,0.14);
+      --shadow-lg:      0 8px 32px rgba(151,98,253,0.20);
+      --shadow-correct: 0 4px 16px rgba(112,214,92,0.35);
+
+      --ease-out:      cubic-bezier(0.22,1,0.36,1);
+      --duration-base: 240ms;
+    }
+
+    .reveal-viewport { background: #ffffff !important; }
+    .reveal { font-family: var(--font-base) !important; }
+    .reveal .slides { text-align: left !important; }
+    .reveal .slides section { top:0 !important; margin-top:0 !important; padding:0 !important; }
+
+    .slide-root {
+      width: 1600px;
+      height: 900px;
+      background: #ffffff;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0;
+      font-family: var(--font-base);
+      overflow: hidden;
+    }
+
+    /* ── Blobs ── */
+    .blob { position: absolute; border-radius: 50%; pointer-events: none; }
+    .blob-1 { width: 480px; height: 480px; top: -150px; right: -130px; background: radial-gradient(circle, var(--color-primary-light) 0%, transparent 70%); }
+    .blob-2 { width: 300px; height: 300px; bottom: -80px; left: -80px; background: radial-gradient(circle, #fff6ee 0%, transparent 70%); }
+
+    /* ── Badge ── */
+    .instruction-badge {
+      position: absolute;
+      top: 40px; left: 56px;
+      display: flex; align-items: center; gap: 10px;
+      background: var(--color-primary-light);
+      border-radius: var(--radius-pill);
+      padding: 8px 20px 8px 8px;
+      z-index: 10;
+    }
+
+    .badge-icon {
+      width: 40px; height: 40px;
+      background: var(--color-white);
+      border-radius: var(--radius-md);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: var(--shadow-sm);
+      flex-shrink: 0; overflow: hidden;
+    }
+
+    .badge-icon svg { width: 28px; height: 28px; }
+
+    .badge-label {
+      font-family: var(--font-base);
+      font-weight: var(--fw-semibold);
+      font-size: var(--fs-sm);
+      color: var(--color-primary);
+      white-space: nowrap;
+    }
+
+    /* ── Main content ── */
+    .main-area {
+      width: 1400px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0;
+      margin-top: 100px;
+      position: relative;
+    }
+
+    /* ── Images row ── */
+    .images-row {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
+      gap: 40px;
+      width: 100%;
+    }
+
+    /* ── Image card ── */
+    .img-card {
+      width: 380px;
+      height: 300px;
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+      position: relative;
+      border: 3px solid var(--color-border);
+      box-shadow: var(--shadow-md);
+      background: var(--color-primary-soft);
+      cursor: pointer;
+      transition:
+        border-color var(--duration-base) var(--ease-out),
+        box-shadow   var(--duration-base) var(--ease-out),
+        transform    150ms var(--ease-out);
+      flex-shrink: 0;
+    }
+
+    .img-card:hover:not(.connected) {
+      border-color: var(--color-primary);
+      box-shadow: var(--shadow-lg);
+      transform: translateY(-3px);
+    }
+
+    .img-card.selected {
+      border-color: var(--color-accent);
+      box-shadow: 0 4px 20px rgba(254,139,33,0.35);
+      transform: translateY(-3px);
+    }
+
+    .img-card.connected {
+      border-color: var(--color-correct);
+      box-shadow: var(--shadow-correct);
+    }
+
+    .img-card img {
+      width: 100%; height: 100%;
+      object-fit: cover;
+      display: block;
+      pointer-events: none;
+    }
+
+    /* Letter label */
+    .img-letter {
+      position: absolute;
+      top: 14px; left: 14px;
+      width: 36px; height: 36px;
+      border-radius: var(--radius-full);
+      background: rgba(255,255,255,0.92);
+      color: var(--color-primary);
+      font-family: var(--font-base);
+      font-weight: var(--fw-semibold);
+      font-size: var(--fs-lg);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    /* Image placeholder */
+    .img-placeholder {
+      width: 100%; height: 100%;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 10px;
+      background: linear-gradient(135deg, var(--color-primary-light), var(--color-primary-soft));
+    }
+
+    .img-placeholder span {
+      font-size: 0.65rem; font-weight: var(--fw-semibold);
+      color: var(--color-text-muted);
+      text-transform: uppercase; letter-spacing: 0.04em;
+      padding: 0 12px; text-align: center; word-break: break-all;
+    }
+
+    /* ── SVG canvas for lines ── */
+    .lines-canvas {
+      width: 100%;
+      height: 100px;
+      display: block;
+      pointer-events: none;
+      position: relative;
+      z-index: 5;
+    }
+
+    /* ── Words row ── */
+    .words-row {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
+      gap: 40px;
+      width: 100%;
+    }
+
+    /* ── Word button ── */
+    .reveal button.word-btn,
+    button.word-btn {
+      width: 380px;
+      min-height: 80px;
+      border-radius: var(--radius-lg);
+      border: 3px solid var(--color-border);
+      background: var(--color-primary-light);
+      font-family: var(--font-base);
+      font-weight: var(--fw-semibold);
+      font-size: var(--fs-lg);
+      color: var(--color-primary);
+      cursor: pointer;
+      outline: none;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 16px 24px;
+      -webkit-appearance: none;
+      appearance: none;
+      flex-shrink: 0;
+      transition:
+        border-color var(--duration-base) var(--ease-out),
+        box-shadow   var(--duration-base) var(--ease-out),
+        transform    150ms var(--ease-out);
+    }
+
+    .reveal button.word-btn:hover:not(.connected),
+    button.word-btn:hover:not(.connected) {
+      border-color: var(--color-primary);
+      box-shadow: var(--shadow-md);
+      transform: translateY(-2px);
+    }
+
+    .reveal button.word-btn.connected,
+    button.word-btn.connected {
+      border-color: var(--color-correct);
+      background: var(--color-correct-light);
+      color: #2e8a1f;
+      box-shadow: var(--shadow-correct);
+    }
+
+    /* Number badge on word button */
+    .word-num {
+      width: 32px; height: 32px;
+      border-radius: var(--radius-full);
+      background: rgba(151,98,253,0.15);
+      color: var(--color-primary);
+      font-family: var(--font-base);
+      font-weight: var(--fw-semibold);
+      font-size: var(--fs-sm);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      transition: background var(--duration-base), color var(--duration-base);
+    }
+
+    .reveal button.word-btn.connected .word-num,
+    button.word-btn.connected .word-num {
+      background: var(--color-correct);
+      color: var(--color-white);
+    }
+
+    /* ── Line animation ── */
+    .match-line {
+      stroke: var(--color-primary);
+      stroke-width: 3;
+      fill: none;
+      stroke-linecap: round;
+      stroke-dasharray: 1000;
+      stroke-dashoffset: 1000;
+      animation: drawLine 0.4s var(--ease-out) forwards;
+    }
+
+    @keyframes drawLine {
+      to { stroke-dashoffset: 0; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="reveal">
+  <div class="slides">
+    <section>
+      <div class="slide-root" id="slide-match">
+
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+
+        <!-- Badge -->
+        <div class="instruction-badge">
+          <div class="badge-icon">
+            <!-- Write icon -->
+            <svg width="28" height="28" viewBox="0 0 52 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="12" y="10" width="10" height="36" rx="3" fill="#7e45e8" opacity="0.2" transform="rotate(30 12 10) translate(2 2)"/>
+              <rect x="22" y="8" width="10" height="28" rx="3" fill="#9762FD" transform="rotate(30 22 8)"/>
+              <rect x="23" y="9" width="4" height="8" rx="2" fill="#c4a0fe" opacity="0.5" transform="rotate(30 23 9)"/>
+              <rect x="22" y="8" width="10" height="5" rx="2.5" fill="#FE8B21" transform="rotate(30 22 8)"/>
+              <path d="M13.6 36.2l4.3-2.5 2.5 4.3-6 1.8.8-3.2-.75-.4z" fill="#f5c97a"/>
+              <path d="M14.4 40.3l-1.5-2.6.8-3.2 3.5 6-2.8-.2z" fill="#020617" opacity="0.7"/>
+              <path d="M28 39h12M28 43h9" stroke="#9762FD" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+            </svg>
+          </div>
+          <span class="badge-label">Look, say and match</span>
+        </div>
+
+        <!-- Main area -->
+        <div class="main-area" id="mainArea">
+
+          <!-- Images row -->
+          <div class="images-row" id="imagesRow">
+
+            <div class="img-card" id="img-a" data-id="a" data-pair="{{PAIR_A}}" onclick="handleImgClick(this)">
+              <div class="img-letter">a</div>
+              <img src="{{IMAGE_URL_A}}" alt="image a"
+                onerror="this.style.display='none'; this.parentElement.querySelector('.img-placeholder').style.display='flex';"/>
+              <div class="img-placeholder" style="display:none;">
+                <svg width="40" height="40" viewBox="0 0 52 52" fill="none"><rect x="6" y="10" width="40" height="32" rx="6" fill="#9762FD" opacity="0.12"/><circle cx="19" cy="22" r="5" fill="#9762FD" opacity="0.3"/><path d="M6 34l12-10 8 7 6-5 14 10" stroke="#9762FD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.4"/></svg>
+                <span>{{IMAGE_URL_A}}</span>
+              </div>
+            </div>
+
+            <div class="img-card" id="img-b" data-id="b" data-pair="{{PAIR_B}}" onclick="handleImgClick(this)">
+              <div class="img-letter">b</div>
+              <img src="{{IMAGE_URL_B}}" alt="image b"
+                onerror="this.style.display='none'; this.parentElement.querySelector('.img-placeholder').style.display='flex';"/>
+              <div class="img-placeholder" style="display:none;">
+                <svg width="40" height="40" viewBox="0 0 52 52" fill="none"><rect x="6" y="10" width="40" height="32" rx="6" fill="#9762FD" opacity="0.12"/><circle cx="19" cy="22" r="5" fill="#9762FD" opacity="0.3"/><path d="M6 34l12-10 8 7 6-5 14 10" stroke="#9762FD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.4"/></svg>
+                <span>{{IMAGE_URL_B}}</span>
+              </div>
+            </div>
+
+            <div class="img-card" id="img-c" data-id="c" data-pair="{{PAIR_C}}" onclick="handleImgClick(this)">
+              <div class="img-letter">c</div>
+              <img src="{{IMAGE_URL_C}}" alt="image c"
+                onerror="this.style.display='none'; this.parentElement.querySelector('.img-placeholder').style.display='flex';"/>
+              <div class="img-placeholder" style="display:none;">
+                <svg width="40" height="40" viewBox="0 0 52 52" fill="none"><rect x="6" y="10" width="40" height="32" rx="6" fill="#9762FD" opacity="0.12"/><circle cx="19" cy="22" r="5" fill="#9762FD" opacity="0.3"/><path d="M6 34l12-10 8 7 6-5 14 10" stroke="#9762FD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.4"/></svg>
+                <span>{{IMAGE_URL_C}}</span>
+              </div>
+            </div>
+
+          </div><!-- /images-row -->
+
+          <!-- SVG canvas for lines -->
+          <svg class="lines-canvas" id="linesCanvas" xmlns="http://www.w3.org/2000/svg"></svg>
+
+          <!-- Words row -->
+          <div class="words-row" id="wordsRow">
+
+            <button class="word-btn" id="word-1" data-id="1" onclick="handleWordClick(this)">
+              <span class="word-num">1</span>
+              <span>{{WORD_1}}</span>
+            </button>
+
+            <button class="word-btn" id="word-2" data-id="2" onclick="handleWordClick(this)">
+              <span class="word-num">2</span>
+              <span>{{WORD_2}}</span>
+            </button>
+
+            <button class="word-btn" id="word-3" data-id="3" onclick="handleWordClick(this)">
+              <span class="word-num">3</span>
+              <span>{{WORD_3}}</span>
+            </button>
+
+          </div><!-- /words-row -->
+
+        </div><!-- /main-area -->
+
+      </div>
+    </section>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@4.5.0/dist/reveal.js"></script>
+<script>
+  Reveal.initialize({ width:1600, height:900, margin:0, controls:false, progress:false, history:false, center:false, transition:'none', backgroundTransition:'none' });
+
+  const slideId = 'match';
+
+  /* ── State ── */
+  let selectedImg = null; // currently selected image id ('a','b','c')
+  const connections = {}; // { imgId: wordId }
+
+  /* ── Image click ── */
+  function handleImgClick(imgEl) {
+    const imgId = imgEl.dataset.id;
+
+    // If already connected — disconnect
+    if (imgEl.classList.contains('connected')) {
+      disconnect(imgId);
+      return;
+    }
+
+    // Deselect previous
+    if (selectedImg) {
+      document.getElementById('img-' + selectedImg).classList.remove('selected');
+    }
+
+    // Select this one
+    if (selectedImg === imgId) {
+      selectedImg = null;
+    } else {
+      selectedImg = imgId;
+      imgEl.classList.add('selected');
+    }
+  }
+
+  /* ── Word click ── */
+  function handleWordClick(wordEl) {
+    const wordId = wordEl.dataset.id;
+
+    // If already connected — disconnect its pair
+    if (wordEl.classList.contains('connected')) {
+      const pairedImg = Object.keys(connections).find(k => connections[k] === wordId);
+      if (pairedImg) disconnect(pairedImg);
+      return;
+    }
+
+    // Need a selected image
+    if (!selectedImg) return;
+
+    // Connect
+    connect(selectedImg, wordId);
+  }
+
+  /* ── Connect ── */
+  function connect(imgId, wordId) {
+    // Remove existing connection for this image or word
+    if (connections[imgId]) disconnect(imgId);
+    const existingImg = Object.keys(connections).find(k => connections[k] === wordId);
+    if (existingImg) disconnect(existingImg);
+
+    connections[imgId] = wordId;
+
+    const imgEl  = document.getElementById('img-' + imgId);
+    const wordEl = document.getElementById('word-' + wordId);
+
+    imgEl.classList.remove('selected');
+    imgEl.classList.add('connected');
+    wordEl.classList.add('connected');
+    selectedImg = null;
+
+    drawLine(imgId, wordId);
+    dispatch(imgId, 'connected:' + wordId);
+  }
+
+  /* ── Disconnect ── */
+  function disconnect(imgId) {
+    const wordId = connections[imgId];
+    if (!wordId) return;
+
+    delete connections[imgId];
+
+    const imgEl  = document.getElementById('img-' + imgId);
+    const wordEl = document.getElementById('word-' + wordId);
+
+    imgEl.classList.remove('connected', 'selected');
+    wordEl.classList.remove('connected');
+
+    removeLine(imgId);
+    dispatch(imgId, 'disconnected');
+  }
+
+  /* ── Draw line ── */
+  function drawLine(imgId, wordId) {
+    removeLine(imgId);
+
+    const svg    = document.getElementById('linesCanvas');
+    const imgEl  = document.getElementById('img-' + imgId);
+    const wordEl = document.getElementById('word-' + wordId);
+
+    // Get Reveal.js scale to convert screen px → slide px
+    const slideEl = document.querySelector('.reveal .slides');
+    const scaleStr = slideEl ? slideEl.style.transform : '';
+    const scaleMatch = scaleStr.match(/scale\(([^)]+)\)/);
+    const scale = scaleMatch ? parseFloat(scaleMatch[1]) : 1;
+
+    const svgRect  = svg.getBoundingClientRect();
+    const imgRect  = imgEl.getBoundingClientRect();
+    const wordRect = wordEl.getBoundingClientRect();
+
+    // Convert to SVG local coordinates (divide by scale)
+    const x1 = (imgRect.left  + imgRect.width  / 2 - svgRect.left) / scale;
+    const y1 = (imgRect.bottom - svgRect.top) / scale;
+    const x2 = (wordRect.left + wordRect.width  / 2 - svgRect.left) / scale;
+    const y2 = (wordRect.top  - svgRect.top) / scale;
+
+    // Set SVG viewBox to match slide coordinate space
+    const svgW = svgRect.width  / scale;
+    const svgH = svgRect.height / scale;
+    svg.setAttribute('viewBox', `0 0 ${svgW} ${svgH}`);
+
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    line.setAttribute('x1', x1);
+    line.setAttribute('y1', y1);
+    line.setAttribute('x2', x2);
+    line.setAttribute('y2', y2);
+    line.setAttribute('class', 'match-line');
+    line.setAttribute('id', 'line-' + imgId);
+
+    svg.appendChild(line);
+  }
+
+  /* ── Remove line ── */
+  function removeLine(imgId) {
+    const existing = document.getElementById('line-' + imgId);
+    if (existing) existing.remove();
+  }
+
+  /* ── Redraw all lines on resize/layout shift ── */
+  function redrawAllLines() {
+    Object.entries(connections).forEach(([imgId, wordId]) => drawLine(imgId, wordId));
+  }
+
+  window.addEventListener('resize', redrawAllLines);
+
+  /* ── Sync ── */
+  function dispatch(elementId, state) {
+    document.dispatchEvent(new CustomEvent('slide:stateChange', { detail: { slideId, elementId, state } }));
+  }
+
+  document.addEventListener('slide:remoteChange', (e) => {
+    const { elementId, state } = e.detail;
+    if (state.startsWith('connected:')) {
+      const wordId = state.replace('connected:', '');
+      connect(elementId, wordId);
+    } else if (state === 'disconnected') {
+      disconnect(elementId);
+    }
+  });
+
+  /* ── Reset ── */
+  Reveal.on('slidechanged', () => {
+    Object.keys(connections).forEach(imgId => disconnect(imgId));
+    selectedImg = null;
+    document.querySelectorAll('.img-card').forEach(el => el.classList.remove('selected', 'connected'));
+    document.querySelectorAll('.word-btn').forEach(el => el.classList.remove('connected'));
+    document.getElementById('linesCanvas').innerHTML = '';
+  });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Template 8 — Listen and click</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600&display=swap" rel="stylesheet" />
+
+  <!-- Reveal.js -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@4.5.0/dist/reveal.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@4.5.0/dist/theme/white.css" />
+
+  <style>
+    /* ── Design Tokens ── */
+    :root {
+      --color-primary:       #9762FD;
+      --color-primary-light: #f1e9fb;
+      --color-primary-soft:  #F8F5FF;
+      --color-accent:        #FE8B21;
+      --color-accent-light:  #fff0e0;
+      --color-accent-hover:  #e07a18;
+      --color-text:          #020617;
+      --color-white:         #ffffff;
+      --color-primary-hover: #7e45e8;
+      --color-text-muted:    #475569;
+      --color-border:        #e2d5f8;
+
+      --font-base:    'Inter', system-ui, sans-serif;
+      --fw-medium:    500;
+      --fw-semibold:  600;
+
+      --fs-sm:   0.875rem;
+      --fs-base: 1rem;
+      --fs-lg:   1.375rem;
+
+      --radius-sm:   8px;
+      --radius-md:   14px;
+      --radius-lg:   20px;
+      --radius-xl:   28px;
+      --radius-pill: 50px;
+      --radius-full: 50%;
+
+      --shadow-sm:     0 1px 4px rgba(151,98,253,0.08);
+      --shadow-md:     0 4px 16px rgba(151,98,253,0.14);
+      --shadow-lg:     0 8px 32px rgba(151,98,253,0.20);
+      --shadow-accent: 0 4px 20px rgba(254,139,33,0.32);
+
+      --ease-out:      cubic-bezier(0.22,1,0.36,1);
+      --duration-base: 240ms;
+    }
+
+    /* ── Reveal overrides ── */
+    .reveal-viewport { background: #ffffff !important; }
+    .reveal { font-family: var(--font-base) !important; }
+    .reveal .slides { text-align: left !important; }
+    .reveal .slides section {
+      top: 0 !important;
+      margin-top: 0 !important;
+      padding: 0 !important;
+    }
+
+    /* ── Slide root ── */
+    .slide-root {
+      width: 1600px;
+      height: 900px;
+      background: #ffffff;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-base);
+      overflow: hidden;
+    }
+
+    /* ── Decorative background blobs ── */
+    .blob {
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+    .blob-1 {
+      width: 480px; height: 480px;
+      top: -160px; right: -140px;
+      background: radial-gradient(circle, var(--color-primary-light) 0%, transparent 70%);
+    }
+    .blob-2 {
+      width: 320px; height: 320px;
+      bottom: -80px; left: -80px;
+      background: radial-gradient(circle, #fff6ee 0%, transparent 70%);
+    }
+    .blob-3 {
+      width: 200px; height: 200px;
+      bottom: 60px; right: 80px;
+      background: radial-gradient(circle, var(--color-accent-light) 0%, transparent 70%);
+    }
+
+    /* ── Top bar: player + badge ── */
+    .top-bar {
+      position: absolute;
+      top: 40px;
+      left: 56px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      z-index: 10;
+    }
+
+    /* ── YouTube player wrapper ── */
+    .audio-player {
+      display: flex;
+      align-items: center;
+    }
+
+    .audio-player iframe {
+      width: 280px;
+      height: 52px;
+      border-radius: var(--radius-md);
+      border: none;
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* ── Instruction badge ── */
+    .instruction-badge {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--color-primary-light);
+      border-radius: var(--radius-pill);
+      padding: 8px 20px 8px 8px;
+    }
+
+    .badge-icon {
+      width: 40px;
+      height: 40px;
+      background: var(--color-white);
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow-sm);
+      flex-shrink: 0;
+    }
+
+    .badge-icon svg { width: 28px; height: 28px; }
+
+    .badge-label {
+      font-family: var(--font-base);
+      font-weight: var(--fw-semibold);
+      font-size: var(--fs-sm);
+      color: var(--color-primary);
+      white-space: nowrap;
+    }
+
+    /* ── Cards grid 3×2 ── */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(2, 1fr);
+      gap: 28px;
+      width: 1360px;
+      height: 660px;
+      margin-top: 40px; /* push down from top bar */
+    }
+
+    /* ── Flip card ── */
+    .flip-card {
+      width: 100%;
+      height: 100%;
+      perspective: 1200px;
+      cursor: pointer;
+    }
+
+    .flip-card-inner {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.55s var(--ease-out);
+      border-radius: var(--radius-xl);
+    }
+
+    .flip-card.flipped .flip-card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .flip-card-front,
+    .flip-card-back {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+    }
+
+    /* ── Front: orange stub ── */
+    .flip-card-front {
+      background: var(--color-accent);
+      border: none;
+      box-shadow: 0 6px 0 var(--color-accent-hover), var(--shadow-accent);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      transition:
+        box-shadow var(--duration-base) var(--ease-out),
+        transform  150ms var(--ease-out);
+    }
+
+    .flip-card:hover:not(.flipped) .flip-card-front {
+      box-shadow: 0 6px 0 var(--color-accent-hover), 0 12px 40px rgba(254,139,33,0.40);
+      transform: translateY(-5px);
+    }
+
+
+    /* ── Card number dot (same as 4.2) ── */
+    .card-number {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-full);
+      background: rgba(255,255,255,0.9);
+      color: var(--color-accent);
+      font-family: var(--font-base);
+      font-weight: var(--fw-semibold);
+      font-size: var(--fs-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2;
+    }
+
+    /* ── Back: photo ── */
+    .flip-card-back {
+      transform: rotateY(180deg);
+      background: var(--color-primary-soft);
+      border: 2.5px solid var(--color-primary);
+      box-shadow: var(--shadow-lg);
+    }
+
+    .flip-card-back img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .photo-placeholder {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      background: linear-gradient(135deg, var(--color-primary-light), var(--color-primary-soft));
+    }
+
+    .photo-placeholder span {
+      font-family: var(--font-base);
+      font-size: 0.7rem;
+      font-weight: var(--fw-semibold);
+      color: var(--color-text-muted);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 0 16px;
+      text-align: center;
+      word-break: break-all;
+    }
+  </style>
+</head>
+<body>
+
+<div class="reveal">
+  <div class="slides">
+    <section>
+      <div class="slide-root" id="slide-8">
+
+        <!-- Blobs -->
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+
+        <!-- ── Top bar: YouTube player + badge ── -->
+        <div class="top-bar">
+
+          <!-- YouTube audio player -->
+          <div class="audio-player">
+            <iframe
+              src="https://www.youtube.com/embed/XqZsoesa55w?autoplay=0&controls=1&rel=0"
+              allow="autoplay; encrypted-media"
+              allowfullscreen
+              frameborder="0"
+            ></iframe>
+          </div>
+
+          <!-- Instruction badge: Listen -->
+          <div class="instruction-badge">
+            <div class="badge-icon">
+              <!-- Listen icon -->
+              <svg viewBox="0 0 52 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 28C12 19.163 18.268 12 26 12s14 7.163 14 16" stroke="#9762FD" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+                <rect x="8" y="27" width="9" height="13" rx="4.5" fill="#9762FD"/>
+                <rect x="9.5" y="28" width="4" height="4" rx="2" fill="#c4a0fe" opacity="0.6"/>
+                <rect x="35" y="27" width="9" height="13" rx="4.5" fill="#9762FD"/>
+                <rect x="36.5" y="28" width="4" height="4" rx="2" fill="#c4a0fe" opacity="0.6"/>
+                <path d="M5 30.5C3.5 32 3.5 36 5 37.5" stroke="#FE8B21" stroke-width="2.2" stroke-linecap="round"/>
+                <path d="M47 30.5C48.5 32 48.5 36 47 37.5" stroke="#FE8B21" stroke-width="2.2" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <span class="badge-label">Listen and click</span>
+          </div>
+
+        </div>
+
+        <!-- ── Cards grid 3×2 ── -->
+        <div class="cards-grid">
+
+          <!-- Card 1 -->
+          <div class="flip-card" id="{{BUTTON_ID_1}}" onclick="toggleCard(this)">
+            <div class="card-number">1</div>
+            <div class="flip-card-inner">
+              <div class="flip-card-front">
+                </div>
+              <div class="flip-card-back">
+                <img src="{{IMAGE_URL_1}}" alt="card 1"
+                  onerror="this.style.display='none'; this.parentElement.querySelector('.photo-placeholder').style.display='flex';"/>
+                <div class="photo-placeholder" style="display:none;">
+                  <svg width="40" height="40" viewBox="0 0 52 52" fill="none">
+                    <rect x="6" y="10" width="40" height="32" rx="6" fill="#9762FD" opacity="0.12"/>
+                    <circle cx="19" cy="22" r="5" fill="#9762FD" opacity="0.3"/>
+                    <path d="M6 34l12-10 8 7 6-5 14 10" stroke="#9762FD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.4"/>
+                  </svg>
+                  <span>{{IMAGE_URL_1}}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 2 -->
+          <div class="flip-card" id="{{BUTTON_ID_2}}" onclick="toggleCard(this)">
+            <div class="card-number">2</div>
+            <div class="flip-card-inner">
+              <div class="flip-card-front">
+                </div>
+              <div class="flip-card-back">
+                <img src="{{IMAGE_URL_2}}" alt="card 2"
+                  onerror="this.style.display='none'; this.parentElement.querySelector('.photo-placeholder').style.display='flex';"/>
+                <div class="photo-placeholder" style="display:none;">
+                  <svg width="40" height="40" viewBox="0 0 52 52" fill="none">
+                    <rect x="6" y="10" width="40" height="32" rx="6" fill="#9762FD" opacity="0.12"/>
+                    <circle cx="19" cy="22" r="5" fill="#9762FD" opacity="0.3"/>
+                    <path d="M6 34l12-10 8 7 6-5 14 10" stroke="#9762FD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.4"/>
+                  </svg>
+                  <span>{{IMAGE_URL_2}}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 3 -->
+          <div class="flip-card" id="{{BUTTON_ID_3}}" onclick="toggleCard(this)">
+            <div class="card-number">3</div>
+            <div class="flip-card-inner">
+              <div class="flip-card-front">
+                </div>
+              <div class="flip-card-back">
+                <img src="{{IMAGE_URL_3}}" alt="card 3"
+                  onerror="this.style.display='none'; this.parentElement.querySelector('.photo-placeholder').style.display='flex';"/>
+                <div class="photo-placeholder" style="display:none;">
+                  <svg width="40" height="40" viewBox="0 0 52 52" fill="none">
+                    <rect x="6" y="10" width="40" height="32" rx="6" fill="#9762FD" opacity="0.12"/>
+                    <circle cx="19" cy="22" r="5" fill="#9762FD" opacity="0.3"/>
+                    <path d="M6 34l12-10 8 7 6-5 14 10" stroke="#9762FD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.4"/>
+                  </svg>
+                  <span>{{IMAGE_URL_3}}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 4 -->
+          <div class="flip-card" id="{{BUTTON_ID_4}}" onclick="toggleCard(this)">
+            <div class="card-number">4</div>
+            <div class="flip-card-inner">
+              <div class="flip-card-front">
+                </div>
+              <div class="flip-card-back">
+                <img src="{{IMAGE_URL_4}}" alt="card 4"
+                  onerror="this.style.display='none'; this.parentElement.querySelector('.photo-placeholder').style.display='flex';"/>
+                <div class="photo-placeholder" style="display:none;">
+                  <svg width="40" height="40" viewBox="0 0 52 52" fill="none">
+                    <rect x="6" y="10" width="40" height="32" rx="6" fill="#9762FD" opacity="0.12"/>
+                    <circle cx="19" cy="22" r="5" fill="#9762FD" opacity="0.3"/>
+                    <path d="M6 34l12-10 8 7 6-5 14 10" stroke="#9762FD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.4"/>
+                  </svg>
+                  <span>{{IMAGE_URL_4}}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 5 -->
+          <div class="flip-card" id="{{BUTTON_ID_5}}" onclick="toggleCard(this)">
+            <div class="card-number">5</div>
+            <div class="flip-card-inner">
+              <div class="flip-card-front">
+                </div>
+              <div class="flip-card-back">
+                <img src="{{IMAGE_URL_5}}" alt="card 5"
+                  onerror="this.style.display='none'; this.parentElement.querySelector('.photo-placeholder').style.display='flex';"/>
+                <div class="photo-placeholder" style="display:none;">
+                  <svg width="40" height="40" viewBox="0 0 52 52" fill="none">
+                    <rect x="6" y="10" width="40" height="32" rx="6" fill="#9762FD" opacity="0.12"/>
+                    <circle cx="19" cy="22" r="5" fill="#9762FD" opacity="0.3"/>
+                    <path d="M6 34l12-10 8 7 6-5 14 10" stroke="#9762FD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.4"/>
+                  </svg>
+                  <span>{{IMAGE_URL_5}}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 6 -->
+          <div class="flip-card" id="{{BUTTON_ID_6}}" onclick="toggleCard(this)">
+            <div class="card-number">6</div>
+            <div class="flip-card-inner">
+              <div class="flip-card-front">
+                </div>
+              <div class="flip-card-back">
+                <img src="{{IMAGE_URL_6}}" alt="card 6"
+                  onerror="this.style.display='none'; this.parentElement.querySelector('.photo-placeholder').style.display='flex';"/>
+                <div class="photo-placeholder" style="display:none;">
+                  <svg width="40" height="40" viewBox="0 0 52 52" fill="none">
+                    <rect x="6" y="10" width="40" height="32" rx="6" fill="#9762FD" opacity="0.12"/>
+                    <circle cx="19" cy="22" r="5" fill="#9762FD" opacity="0.3"/>
+                    <path d="M6 34l12-10 8 7 6-5 14 10" stroke="#9762FD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.4"/>
+                  </svg>
+                  <span>{{IMAGE_URL_6}}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div><!-- /cards-grid -->
+
+      </div><!-- /slide-root -->
+    </section>
+  </div>
+</div>
+
+<!-- Reveal.js -->
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@4.5.0/dist/reveal.js"></script>
+<script>
+  Reveal.initialize({
+    width:  1600,
+    height: 900,
+    margin: 0,
+    controls: false,
+    progress: false,
+    history:  false,
+    center:   false,
+    transition: 'none',
+    backgroundTransition: 'none',
+  });
+
+  /* ── Flip logic ── */
+  const slideId = '8';
+
+  function toggleCard(cardEl) {
+    cardEl.classList.toggle('flipped');
+    const state = cardEl.classList.contains('flipped') ? 'flipped' : 'closed';
+
+    document.dispatchEvent(new CustomEvent('slide:stateChange', {
+      detail: { slideId, elementId: cardEl.id, state }
+    }));
+  }
+
+  /* ── Sync: receive ── */
+  document.addEventListener('slide:remoteChange', (e) => {
+    const { elementId, state } = e.detail;
+    const cardEl = document.getElementById(elementId);
+    if (!cardEl) return;
+    if (state === 'flipped') cardEl.classList.add('flipped');
+    else cardEl.classList.remove('flipped');
+  });
+
+  /* ── Reset on slide change ── */
+  Reveal.on('slidechanged', () => {
+    document.querySelectorAll('.flip-card').forEach(c => c.classList.remove('flipped'));
+  });
+</script>
+
+</body>
+</html>

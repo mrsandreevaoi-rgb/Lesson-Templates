@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Template 17.1 — Look, guess and say + Click on the correct option</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@4.5.0/dist/reveal.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@4.5.0/dist/theme/white.css" />
+
+  <style>
+    :root {
+      --color-primary:       #9762FD;
+      --color-primary-light: #f1e9fb;
+      --color-primary-soft:  #F8F5FF;
+      --color-accent:        #FE8B21;
+      --color-accent-light:  #fff0e0;
+      --color-correct:       #70d65c;
+      --color-correct-light: #e8fce4;
+      --color-error:         #f65555;
+      --color-error-light:   #fef0f0;
+      --color-text:          #020617;
+      --color-white:         #ffffff;
+      --color-primary-hover: #7e45e8;
+      --color-text-muted:    #475569;
+      --color-border:        #e2d5f8;
+
+      --font-base:    'Inter', system-ui, sans-serif;
+      --fw-medium:    500;
+      --fw-semibold:  600;
+
+      --fs-sm:   0.875rem;
+      --fs-base: 1rem;
+      --fs-md:   1.125rem;
+      --fs-lg:   1.375rem;
+      --fs-xl:   1.75rem;
+      --fs-2xl:  2.25rem;
+
+      --radius-sm:   8px;
+      --radius-md:   14px;
+      --radius-lg:   20px;
+      --radius-xl:   28px;
+      --radius-pill: 50px;
+      --radius-full: 50%;
+
+      --shadow-sm:      0 1px 4px rgba(151,98,253,0.08);
+      --shadow-md:      0 4px 16px rgba(151,98,253,0.14);
+      --shadow-lg:      0 8px 32px rgba(151,98,253,0.20);
+      --shadow-correct: 0 4px 16px rgba(112,214,92,0.35);
+      --shadow-error:   0 4px 16px rgba(246,85,85,0.28);
+      --shadow-accent:  0 4px 16px rgba(254,139,33,0.28);
+
+      --ease-out:      cubic-bezier(0.22,1,0.36,1);
+      --duration-fast: 150ms;
+      --duration-base: 240ms;
+    }
+
+    .reveal-viewport { background: #ffffff !important; }
+    .reveal { font-family: var(--font-base) !important; }
+    .reveal .slides { text-align: left !important; }
+    .reveal .slides section {
+      top: 0 !important;
+      margin-top: 0 !important;
+      padding: 0 !important;
+    }
+
+    .slide-root {
+      width: 1600px;
+      height: 900px;
+      background: #ffffff;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-base);
+      overflow: hidden;
+    }
+
+    /* ── Blobs ── */
+    .blob {
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+    .blob-1 {
+      width: 500px; height: 500px;
+      top: -160px; right: -140px;
+      background: radial-gradient(circle, var(--color-primary-light) 0%, transparent 70%);
+    }
+    .blob-2 {
+      width: 300px; height: 300px;
+      bottom: -80px; left: -60px;
+      background: radial-gradient(circle, #fff6ee 0%, transparent 70%);
+    }
+
+    /* ── Instruction badges ── */
+    .badges-row {
+      position: absolute;
+      top: 40px;
+      left: 56px;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      z-index: 10;
+    }
+
+    .instruction-badge {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--color-primary-light);
+      border-radius: var(--radius-pill);
+      padding: 8px 20px 8px 8px;
+    }
+
+    .badge-icon {
+      width: 40px;
+      height: 40px;
+      background: var(--color-white);
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow-sm);
+      flex-shrink: 0;
+    }
+
+    .badge-icon svg { width: 28px; height: 28px; }
+
+    .badge-label {
+      font-family: var(--font-base);
+      font-weight: var(--fw-semibold);
+      font-size: var(--fs-sm);
+      color: var(--color-primary);
+      white-space: nowrap;
+    }
+
+    /* ── Main layout: left image + right buttons ── */
+    .main-layout {
+      display: flex;
+      align-items: center;
+      gap: 64px;
+      width: 1400px;
+      margin-top: 40px;
+    }
+
+    /* ── Left: image ── */
+    .image-side {
+      flex: 0 0 640px;
+      height: 640px;
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+      border: 2.5px solid var(--color-border);
+      box-shadow: var(--shadow-lg);
+      background: var(--color-primary-soft);
+      position: relative;
+    }
+
+    .image-side img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .img-placeholder {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      background: linear-gradient(135deg, var(--color-primary-light), var(--color-primary-soft));
+    }
+
+    .img-placeholder span {
+      font-family: var(--font-base);
+      font-size: var(--fs-sm);
+      font-weight: var(--fw-semibold);
+      color: var(--color-text-muted);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 0 24px;
+      text-align: center;
+      word-break: break-all;
+    }
+
+    /* ── Right: question + buttons ── */
+    .buttons-side {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .buttons-question {
+      font-family: var(--font-base);
+      font-weight: var(--fw-semibold);
+      font-size: var(--fs-xl);
+      color: var(--color-text);
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+      margin-bottom: 8px;
+    }
+
+    /* ── Answer button ── */
+    .answer-btn {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 20px 28px;
+      border-radius: var(--radius-lg);
+      background: var(--color-white);
+      border: 2px solid var(--color-border);
+      font-family: var(--font-base);
+      font-weight: var(--fw-semibold);
+      font-size: var(--fs-lg);
+      color: var(--color-text);
+      cursor: pointer;
+      text-align: left;
+      width: 100%;
+      outline: none;
+      transition:
+        border-color var(--duration-base) var(--ease-out),
+        background   var(--duration-base) var(--ease-out),
+        box-shadow   var(--duration-base) var(--ease-out),
+        transform    var(--duration-fast) var(--ease-out);
+    }
+
+    .answer-btn:hover:not(.correct):not(.incorrect) {
+      border-color: var(--color-primary);
+      background: var(--color-primary-soft);
+      box-shadow: var(--shadow-md);
+      transform: translateX(4px);
+    }
+
+    /* Default — orange (initial state per contract) */
+    .answer-btn {
+      border-color: var(--color-accent);
+      background: var(--color-accent-light);
+    }
+
+    /* Correct state → green */
+    .answer-btn.correct {
+      border-color: var(--color-correct);
+      background: var(--color-correct-light);
+      box-shadow: var(--shadow-correct);
+      transform: translateX(4px);
+    }
+
+    /* Incorrect state → red */
+    .answer-btn.incorrect {
+      border-color: var(--color-error);
+      background: var(--color-error-light);
+      box-shadow: var(--shadow-error);
+    }
+
+    /* Back to orange on second click */
+    .answer-btn:hover:not(.correct):not(.incorrect) {
+      border-color: var(--color-accent);
+      background: var(--color-accent-light);
+      box-shadow: var(--shadow-accent);
+    }
+
+    /* ── Option label circle ── */
+    .option-label {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-full);
+      background: rgba(254,139,33,0.15);
+      color: var(--color-accent);
+      font-weight: var(--fw-semibold);
+      font-size: var(--fs-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background var(--duration-base), color var(--duration-base);
+    }
+
+    .answer-btn.correct .option-label {
+      background: var(--color-correct);
+      color: var(--color-white);
+    }
+
+    .answer-btn.incorrect .option-label {
+      background: var(--color-error);
+      color: var(--color-white);
+    }
+
+    /* ── State icon (✓ / ✗) ── */
+    .state-icon {
+      margin-left: auto;
+      width: 28px;
+      height: 28px;
+      opacity: 0;
+      transform: scale(0.5);
+      transition:
+        opacity  var(--duration-base) var(--ease-out),
+        transform var(--duration-base) var(--ease-out);
+      flex-shrink: 0;
+    }
+
+    .answer-btn.correct .state-icon,
+    .answer-btn.incorrect .state-icon {
+      opacity: 1;
+      transform: scale(1);
+    }
+  </style>
+</head>
+<body>
+
+<div class="reveal">
+  <div class="slides">
+    <section>
+      <div class="slide-root" id="slide-17-1">
+
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+
+        <!-- ── Instruction Badges ── -->
+        <div class="badges-row">
+
+          <!-- Badge 1: Speak — Look, guess and say -->
+          <div class="instruction-badge">
+            <div class="badge-icon">
+              <svg width="52" height="52" viewBox="0 0 52 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <ellipse cx="26" cy="44" rx="7" ry="2.5" fill="#9762FD" opacity="0.15"/>
+                <rect x="19" y="10" width="14" height="22" rx="7" fill="#9762FD"/>
+                <rect x="21" y="12" width="6" height="8" rx="3" fill="#c4a0fe" opacity="0.45"/>
+                <path d="M20 22h12M20 26h12" stroke="white" stroke-width="1.2" opacity="0.2"/>
+                <path d="M14 28c0 6.627 5.373 12 12 12s12-5.373 12-12" stroke="#9762FD" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+                <line x1="26" y1="40" x2="26" y2="46" stroke="#9762FD" stroke-width="2.5" stroke-linecap="round"/>
+                <line x1="20" y1="46" x2="32" y2="46" stroke="#9762FD" stroke-width="2.5" stroke-linecap="round"/>
+                <path d="M38 24c1 1.5 1 4 0 5.5" stroke="#FE8B21" stroke-width="2" stroke-linecap="round"/>
+                <path d="M41 21c2 2.5 2 7 0 9.5" stroke="#FE8B21" stroke-width="1.5" stroke-linecap="round" opacity="0.6"/>
+              </svg>
+            </div>
+            <span class="badge-label">Look, guess and say</span>
+          </div>
+
+          <!-- Badge 2: Click — Click on the correct option -->
+          <div class="instruction-badge">
+            <div class="badge-icon">
+              <svg width="52" height="52" viewBox="0 0 52 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <ellipse cx="26" cy="44" rx="8" ry="3" fill="#9762FD" opacity="0.15"/>
+                <path d="M18 12l16 14-8 1-4 9-4-24z" fill="#9762FD"/>
+                <path d="M18 12l6 15-4-3 3-12z" fill="#c4a0fe" opacity="0.5"/>
+                <circle cx="31" cy="24" r="4" stroke="#FE8B21" stroke-width="2" opacity="0.8"/>
+                <circle cx="31" cy="24" r="7.5" stroke="#FE8B21" stroke-width="1.4" opacity="0.4"/>
+              </svg>
+            </div>
+            <span class="badge-label">Click on the correct option</span>
+          </div>
+
+        </div>
+
+        <!-- ── Main layout ── -->
+        <div class="main-layout">
+
+          <!-- Left: image -->
+          <div class="image-side">
+            <img src="{{IMAGE_URL}}" alt="question image"
+              onerror="this.style.display='none'; this.parentElement.querySelector('.img-placeholder').style.display='flex';"/>
+            <div class="img-placeholder" style="display:none;">
+              <svg width="64" height="64" viewBox="0 0 52 52" fill="none">
+                <rect x="6" y="10" width="40" height="32" rx="6" fill="#9762FD" opacity="0.12"/>
+                <circle cx="19" cy="22" r="5" fill="#9762FD" opacity="0.3"/>
+                <path d="M6 34l12-10 8 7 6-5 14 10" stroke="#9762FD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.4"/>
+              </svg>
+              <span>{{IMAGE_URL}}</span>
+            </div>
+          </div>
+
+          <!-- Right: question + 4 buttons -->
+          <div class="buttons-side">
+
+            <div class="buttons-question">{{QUESTION}}</div>
+
+            <!-- Button 1 — CORRECT -->
+            <button class="answer-btn" id="{{BUTTON_ID_1}}"
+              data-correct="true"
+              onclick="handleAnswer(this)">
+              <span class="option-label">A</span>
+              <span>{{CORRECT_ANSWER}}</span>
+              <svg class="state-icon" viewBox="0 0 28 28" fill="none">
+                <circle cx="14" cy="14" r="13" fill="#70d65c"/>
+                <path d="M7 14l5 5 9-9" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+
+            <!-- Button 2 — INCORRECT -->
+            <button class="answer-btn" id="{{BUTTON_ID_2}}"
+              data-correct="false"
+              onclick="handleAnswer(this)">
+              <span class="option-label">B</span>
+              <span>{{WRONG_ANSWER_1}}</span>
+              <svg class="state-icon" viewBox="0 0 28 28" fill="none">
+                <circle cx="14" cy="14" r="13" fill="#f65555"/>
+                <path d="M9 9l10 10M19 9l-10 10" stroke="white" stroke-width="2.2" stroke-linecap="round"/>
+              </svg>
+            </button>
+
+            <!-- Button 3 — INCORRECT -->
+            <button class="answer-btn" id="{{BUTTON_ID_3}}"
+              data-correct="false"
+              onclick="handleAnswer(this)">
+              <span class="option-label">C</span>
+              <span>{{WRONG_ANSWER_2}}</span>
+              <svg class="state-icon" viewBox="0 0 28 28" fill="none">
+                <circle cx="14" cy="14" r="13" fill="#f65555"/>
+                <path d="M9 9l10 10M19 9l-10 10" stroke="white" stroke-width="2.2" stroke-linecap="round"/>
+              </svg>
+            </button>
+
+            <!-- Button 4 — INCORRECT -->
+            <button class="answer-btn" id="{{BUTTON_ID_4}}"
+              data-correct="false"
+              onclick="handleAnswer(this)">
+              <span class="option-label">D</span>
+              <span>{{WRONG_ANSWER_3}}</span>
+              <svg class="state-icon" viewBox="0 0 28 28" fill="none">
+                <circle cx="14" cy="14" r="13" fill="#f65555"/>
+                <path d="M9 9l10 10M19 9l-10 10" stroke="white" stroke-width="2.2" stroke-linecap="round"/>
+              </svg>
+            </button>
+
+          </div><!-- /buttons-side -->
+        </div><!-- /main-layout -->
+
+      </div><!-- /slide-root -->
+    </section>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@4.5.0/dist/reveal.js"></script>
+<script>
+  Reveal.initialize({
+    width:  1600,
+    height: 900,
+    margin: 0,
+    controls: false,
+    progress: false,
+    history:  false,
+    center:   false,
+    transition: 'none',
+    backgroundTransition: 'none',
+  });
+
+  /* ────────────────────────────────────────────────
+     QUIZ LOGIC
+     States per button: orange (default) → green/red → orange (toggle)
+  ──────────────────────────────────────────────── */
+  const slideId = '17-1';
+
+  function handleAnswer(btn) {
+    const isCorrect = btn.dataset.correct === 'true';
+
+    if (btn.classList.contains('correct') || btn.classList.contains('incorrect')) {
+      // Toggle back to orange
+      btn.classList.remove('correct', 'incorrect');
+      dispatchState(btn.id, 'default');
+    } else {
+      // Apply correct or incorrect
+      if (isCorrect) {
+        btn.classList.add('correct');
+        dispatchState(btn.id, 'correct');
+      } else {
+        btn.classList.add('incorrect');
+        dispatchState(btn.id, 'incorrect');
+      }
+    }
+  }
+
+  function dispatchState(elementId, state) {
+    document.dispatchEvent(new CustomEvent('slide:stateChange', {
+      detail: { slideId, elementId, state }
+    }));
+  }
+
+  /* ── Sync: receive ── */
+  document.addEventListener('slide:remoteChange', (e) => {
+    const { elementId, state } = e.detail;
+    const btn = document.getElementById(elementId);
+    if (!btn) return;
+    btn.classList.remove('correct', 'incorrect');
+    if (state === 'correct')   btn.classList.add('correct');
+    if (state === 'incorrect') btn.classList.add('incorrect');
+  });
+
+  /* ── Reset on slide change ── */
+  Reveal.on('slidechanged', () => {
+    document.querySelectorAll('.answer-btn').forEach(b => {
+      b.classList.remove('correct', 'incorrect');
+    });
+  });
+</script>
+
+</body>
+</html>

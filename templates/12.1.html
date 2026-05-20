@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Template 12.1 — Look and remember + Click on the missing item</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@4.5.0/dist/reveal.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@4.5.0/dist/theme/white.css" />
+
+  <style>
+    :root {
+      --color-primary:       #9762FD;
+      --color-primary-light: #f1e9fb;
+      --color-primary-soft:  #F8F5FF;
+      --color-accent:        #FE8B21;
+      --color-accent-light:  #fff0e0;
+      --color-accent-hover:  #e07a18;
+      --color-correct:       #70d65c;
+      --color-correct-light: #e8fce4;
+      --color-white:         #ffffff;
+      --color-primary-hover: #7e45e8;
+      --color-text-muted:    #475569;
+      --color-border:        #e2d5f8;
+
+      --font-base:   'Inter', system-ui, sans-serif;
+      --fw-medium:   500;
+      --fw-semibold: 600;
+      --fs-sm:  0.875rem;
+      --fs-md:  1.125rem;
+
+      --radius-md:   14px;
+      --radius-lg:   20px;
+      --radius-xl:   28px;
+      --radius-pill: 50px;
+      --radius-full: 50%;
+
+      --shadow-sm:      0 1px 4px rgba(151,98,253,0.08);
+      --shadow-md:      0 4px 16px rgba(151,98,253,0.14);
+      --shadow-lg:      0 8px 32px rgba(151,98,253,0.20);
+      --shadow-accent:  0 4px 16px rgba(254,139,33,0.28);
+      --shadow-correct: 0 4px 16px rgba(112,214,92,0.35);
+
+      --ease-out:      cubic-bezier(0.22,1,0.36,1);
+      --duration-base: 240ms;
+      --duration-slow: 400ms;
+    }
+
+    .reveal-viewport { background: #ffffff !important; }
+    .reveal { font-family: var(--font-base) !important; }
+    .reveal .slides { text-align: left !important; }
+    .reveal .slides section { top:0 !important; margin-top:0 !important; padding:0 !important; }
+
+    .slide-root {
+      width: 1600px;
+      height: 900px;
+      background: #ffffff;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      padding-top: 100px;
+      font-family: var(--font-base);
+      overflow: hidden;
+    }
+
+    /* ── Blobs ── */
+    .blob { position: absolute; border-radius: 50%; pointer-events: none; }
+    .blob-1 { width: 480px; height: 480px; top: -150px; right: -130px; background: radial-gradient(circle, var(--color-primary-light) 0%, transparent 70%); }
+    .blob-2 { width: 300px; height: 300px; bottom: -80px; left: -80px; background: radial-gradient(circle, #fff6ee 0%, transparent 70%); }
+
+    /* ── Instruction badge ── */
+    .instruction-badge {
+      position: absolute;
+      top: 40px; left: 56px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--color-primary-light);
+      border-radius: var(--radius-pill);
+      padding: 8px 20px 8px 8px;
+      z-index: 10;
+      transition: opacity var(--duration-base) var(--ease-out);
+    }
+
+    .badge-icon {
+      width: 40px; height: 40px;
+      background: var(--color-white);
+      border-radius: var(--radius-md);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: var(--shadow-sm);
+      flex-shrink: 0; overflow: hidden;
+    }
+
+    .badge-icon svg { width: 28px; height: 28px; }
+
+    .badge-label {
+      font-family: var(--font-base);
+      font-weight: var(--fw-semibold);
+      font-size: var(--fs-sm);
+      color: var(--color-primary);
+      white-space: nowrap;
+    }
+
+    /* Phase toggle button — top right */
+    .reveal button.phase-btn,
+    button.phase-btn {
+      position: absolute;
+      top: 40px; right: 56px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--color-accent);
+      color: var(--color-white);
+      border: none;
+      border-radius: var(--radius-pill);
+      padding: 12px 28px;
+      font-family: var(--font-base);
+      font-weight: var(--fw-semibold);
+      font-size: var(--fs-sm);
+      cursor: pointer;
+      outline: none;
+      box-shadow: 0 4px 0 var(--color-accent-hover), var(--shadow-accent);
+      z-index: 10;
+      transition: transform var(--duration-base) var(--ease-out), box-shadow var(--duration-base) var(--ease-out);
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    .reveal button.phase-btn:hover,
+    button.phase-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 0 var(--color-accent-hover), 0 8px 24px rgba(254,139,33,0.36);
+    }
+
+    /* ── Top row: 3 photos ── */
+    .photos-row {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
+      gap: 32px;
+      width: 1204px;
+    }
+
+    /* Photo slot */
+    .photo-slot {
+      width: 380px;
+      height: 300px;
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+      position: relative;
+      border: 2px solid var(--color-border);
+      box-shadow: var(--shadow-md);
+      background: var(--color-primary-soft);
+      transition: border-color var(--duration-base) var(--ease-out);
+    }
+
+    .photo-slot img {
+      width: 100%; height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: opacity var(--duration-slow) var(--ease-out);
+    }
+
+    /* Missing slot — shown in phase 2 */
+    .photo-slot.missing {
+      border: 3px dashed var(--color-border);
+      background: var(--color-primary-soft);
+    }
+
+    .photo-slot.missing img { display: none; }
+
+    .missing-qmark {
+      display: none;
+      width: 100%; height: 100%;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-base);
+      font-weight: var(--fw-semibold);
+      font-size: 5rem;
+      color: var(--color-border);
+    }
+
+    .photo-slot.missing .missing-qmark { display: flex; }
+
+    /* Card number on photos */
+    .slot-number {
+      position: absolute;
+      top: 14px; left: 14px;
+      width: 32px; height: 32px;
+      border-radius: var(--radius-full);
+      background: rgba(255,255,255,0.9);
+      color: var(--color-primary);
+      font-family: var(--font-base);
+      font-weight: var(--fw-semibold);
+      font-size: var(--fs-sm);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    /* ── Bottom row: 3 answer buttons (hidden in phase 1) ── */
+    .answers-row {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
+      gap: 32px;
+      width: 1400px;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(16px);
+      transition: opacity var(--duration-slow) var(--ease-out), transform var(--duration-slow) var(--ease-out);
+    }
+
+    .answers-row.visible {
+      opacity: 1;
+      pointer-events: all;
+      transform: translateY(0);
+    }
+
+    /* Answer photo button */
+    .reveal button.answer-btn,
+    button.answer-btn {
+      width: 380px;
+      height: 300px;
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+      position: relative;
+      cursor: pointer;
+      border: 3px solid var(--color-border);
+      box-shadow: var(--shadow-md);
+      background: var(--color-primary-soft);
+      padding: 0;
+      outline: none;
+      -webkit-appearance: none;
+      appearance: none;
+      transition:
+        border-color var(--duration-base) var(--ease-out),
+        box-shadow   var(--duration-base) var(--ease-out),
+        transform    150ms var(--ease-out);
+    }
+
+    .reveal button.answer-btn:hover:not(.used):not(.incorrect),
+    button.answer-btn:hover:not(.used):not(.incorrect) {
+      border-color: var(--color-primary);
+      box-shadow: var(--shadow-lg);
+      transform: translateY(-3px);
+    }
+
+    .reveal button.answer-btn.used,
+    button.answer-btn.used {
+      border-color: var(--color-correct);
+      box-shadow: var(--shadow-correct);
+      pointer-events: none;
+    }
+
+    .reveal button.answer-btn img,
+    button.answer-btn img {
+      width: 100%; height: 100%;
+      object-fit: cover;
+      display: block;
+      pointer-events: none;
+    }
+
+    /* Card number on answer buttons */
+    .card-number {
+      position: absolute;
+      top: 14px; left: 14px;
+      width: 32px; height: 32px;
+      border-radius: var(--radius-full);
+      background: rgba(255,255,255,0.9);
+      color: var(--color-primary);
+      font-family: var(--font-base);
+      font-weight: var(--fw-semibold);
+      font-size: var(--fs-sm);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    /* Placeholder for missing images */
+    .btn-placeholder {
+      width: 100%; height: 100%;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 8px;
+      background: linear-gradient(135deg, var(--color-primary-light), var(--color-primary-soft));
+    }
+
+    .btn-placeholder span {
+      font-size: 0.65rem; font-weight: var(--fw-semibold);
+      color: var(--color-text-muted);
+      text-transform: uppercase; letter-spacing: 0.04em;
+      padding: 0 12px; text-align: center; word-break: break-all;
+    }
+
+    .slot-placeholder {
+      width: 100%; height: 100%;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 12px;
+      background: linear-gradient(135deg, var(--color-primary-light), var(--color-primary-soft));
+    }
+
+    .slot-placeholder span {
+      font-size: 0.65rem; font-weight: var(--fw-semibold);
+      color: var(--color-text-muted);
+      text-transform: uppercase; letter-spacing: 0.04em;
+      padding: 0 16px; text-align: center; word-break: break-all;
+    }
+  </style>
+</head>
+<body>
+
+<div class="reveal">
+  <div class="slides">
+    <section>
+      <div class="slide-root" id="slide-12-1">
+
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+
+        <!-- ── Badge (changes label between phases) ── -->
+        <div class="instruction-badge" id="badge">
+          <div class="badge-icon" id="badgeIcon">
+            <!-- Listen icon (phase 1) -->
+            <svg id="iconPhase1" width="28" height="28" viewBox="0 0 52 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M12 28C12 19.163 18.268 12 26 12s14 7.163 14 16" stroke="#9762FD" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+              <rect x="8" y="27" width="9" height="13" rx="4.5" fill="#9762FD"/>
+              <rect x="9.5" y="28" width="4" height="4" rx="2" fill="#c4a0fe" opacity="0.6"/>
+              <rect x="35" y="27" width="9" height="13" rx="4.5" fill="#9762FD"/>
+              <rect x="36.5" y="28" width="4" height="4" rx="2" fill="#c4a0fe" opacity="0.6"/>
+              <path d="M5 30.5C3.5 32 3.5 36 5 37.5" stroke="#FE8B21" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M47 30.5C48.5 32 48.5 36 47 37.5" stroke="#FE8B21" stroke-width="2.2" stroke-linecap="round"/>
+            </svg>
+            <!-- Think icon (phase 2) -->
+            <svg id="iconPhase2" width="28" height="28" viewBox="0 0 52 52" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:none;">
+              <ellipse cx="26" cy="30" rx="16" ry="12" fill="#7e45e8" opacity="0.2" transform="translate(1 2)"/>
+              <path d="M26 11C18 11 12 17 12 24C12 30 15 33.5 20 35C20 38 22 40 26 40C30 40 32 38 32 35C37 33.5 40 30 40 24C40 17 34 11 26 11Z" fill="#9762FD"/>
+              <ellipse cx="21" cy="17" rx="4" ry="3" fill="#c4a0fe" opacity="0.4"/>
+              <ellipse cx="31" cy="16" rx="3" ry="2.5" fill="#c4a0fe" opacity="0.3"/>
+              <path d="M22.5 22c0-1.933 1.567-3.5 3.5-3.5s3.5 1.567 3.5 3.5c0 1.5-1 2.5-2.5 3l-.5 2" stroke="white" stroke-width="2" stroke-linecap="round" fill="none"/>
+              <circle cx="26" cy="31" r="1.2" fill="white"/>
+            </svg>
+          </div>
+          <span class="badge-label" id="badgeLabel">Look and remember</span>
+        </div>
+
+        <!-- Phase toggle button -->
+        <button class="phase-btn" id="phaseBtn" onclick="nextPhase()">
+          What do you remember? →
+        </button>
+
+        <!-- ── Top: 3 photo slots ── -->
+        <div class="photos-row" id="photosRow">
+
+          <!-- Slot 1 -->
+          <div class="photo-slot" id="slot-1">
+            <div class="slot-number">1</div>
+            <img src="{{IMAGE_URL_1}}" alt="item 1"
+              onerror="this.style.display='none'; this.parentElement.querySelector('.slot-placeholder').style.display='flex';"/>
+            <div class="slot-placeholder" style="display:none;">
+              <svg width="40" height="40" viewBox="0 0 52 52" fill="none"><rect x="6" y="10" width="40" height="32" rx="6" fill="#9762FD" opacity="0.12"/><circle cx="19" cy="22" r="5" fill="#9762FD" opacity="0.3"/><path d="M6 34l12-10 8 7 6-5 14 10" stroke="#9762FD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.4"/></svg>
+              <span>{{IMAGE_URL_1}}</span>
+            </div>
+            <div class="missing-qmark">?</div>
+          </div>
+
+          <!-- Slot 2 -->
+          <div class="photo-slot" id="slot-2">
+            <div class="slot-number">2</div>
+            <img src="{{IMAGE_URL_2}}" alt="item 2"
+              onerror="this.style.display='none'; this.parentElement.querySelector('.slot-placeholder').style.display='flex';"/>
+            <div class="slot-placeholder" style="display:none;">
+              <svg width="40" height="40" viewBox="0 0 52 52" fill="none"><rect x="6" y="10" width="40" height="32" rx="6" fill="#9762FD" opacity="0.12"/><circle cx="19" cy="22" r="5" fill="#9762FD" opacity="0.3"/><path d="M6 34l12-10 8 7 6-5 14 10" stroke="#9762FD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.4"/></svg>
+              <span>{{IMAGE_URL_2}}</span>
+            </div>
+            <div class="missing-qmark">?</div>
+          </div>
+
+          <!-- Slot 3 -->
+          <div class="photo-slot" id="slot-3">
+            <div class="slot-number">3</div>
+            <img src="{{IMAGE_URL_3}}" alt="item 3"
+              onerror="this.style.display='none'; this.parentElement.querySelector('.slot-placeholder').style.display='flex';"/>
+            <div class="slot-placeholder" style="display:none;">
+              <svg width="40" height="40" viewBox="0 0 52 52" fill="none"><rect x="6" y="10" width="40" height="32" rx="6" fill="#9762FD" opacity="0.12"/><circle cx="19" cy="22" r="5" fill="#9762FD" opacity="0.3"/><path d="M6 34l12-10 8 7 6-5 14 10" stroke="#9762FD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.4"/></svg>
+              <span>{{IMAGE_URL_3}}</span>
+            </div>
+            <div class="missing-qmark">?</div>
+          </div>
+
+        </div><!-- /photos-row -->
+
+        <!-- ── Bottom: 3 answer buttons (hidden in phase 1) ── -->
+        <div class="answers-row" id="answersRow">
+
+          <!-- Answer 1 — CORRECT (the missing item) -->
+          <button class="answer-btn" id="{{BUTTON_ID_1}}"
+            data-correct="true"
+            data-missing-slot="{{MISSING_SLOT}}"
+            onclick="handleAnswer(this)">
+            <div class="card-number">1</div>
+            <img src="{{IMAGE_URL_CORRECT}}" alt="answer 1"
+              onerror="this.style.display='none'; this.parentElement.querySelector('.btn-placeholder').style.display='flex';"/>
+            <div class="btn-placeholder" style="display:none;">
+              <svg width="36" height="36" viewBox="0 0 52 52" fill="none"><rect x="6" y="10" width="40" height="32" rx="6" fill="#9762FD" opacity="0.12"/><circle cx="19" cy="22" r="5" fill="#9762FD" opacity="0.3"/><path d="M6 34l12-10 8 7 6-5 14 10" stroke="#9762FD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.4"/></svg>
+              <span>{{IMAGE_URL_CORRECT}}</span>
+            </div>
+          </button>
+
+          <!-- Answer 2 — INCORRECT -->
+          <button class="answer-btn" id="{{BUTTON_ID_2}}"
+            data-correct="false"
+            onclick="handleAnswer(this)">
+            <div class="card-number">2</div>
+            <img src="{{IMAGE_URL_WRONG_1}}" alt="answer 2"
+              onerror="this.style.display='none'; this.parentElement.querySelector('.btn-placeholder').style.display='flex';"/>
+            <div class="btn-placeholder" style="display:none;">
+              <svg width="36" height="36" viewBox="0 0 52 52" fill="none"><rect x="6" y="10" width="40" height="32" rx="6" fill="#9762FD" opacity="0.12"/><circle cx="19" cy="22" r="5" fill="#9762FD" opacity="0.3"/><path d="M6 34l12-10 8 7 6-5 14 10" stroke="#9762FD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.4"/></svg>
+              <span>{{IMAGE_URL_WRONG_1}}</span>
+            </div>
+          </button>
+
+          <!-- Answer 3 — INCORRECT -->
+          <button class="answer-btn" id="{{BUTTON_ID_3}}"
+            data-correct="false"
+            onclick="handleAnswer(this)">
+            <div class="card-number">3</div>
+            <img src="{{IMAGE_URL_WRONG_2}}" alt="answer 3"
+              onerror="this.style.display='none'; this.parentElement.querySelector('.btn-placeholder').style.display='flex';"/>
+            <div class="btn-placeholder" style="display:none;">
+              <svg width="36" height="36" viewBox="0 0 52 52" fill="none"><rect x="6" y="10" width="40" height="32" rx="6" fill="#9762FD" opacity="0.12"/><circle cx="19" cy="22" r="5" fill="#9762FD" opacity="0.3"/><path d="M6 34l12-10 8 7 6-5 14 10" stroke="#9762FD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.4"/></svg>
+              <span>{{IMAGE_URL_WRONG_2}}</span>
+            </div>
+          </button>
+
+        </div><!-- /answers-row -->
+
+      </div>
+    </section>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@4.5.0/dist/reveal.js"></script>
+<script>
+  Reveal.initialize({ width:1600, height:900, margin:0, controls:false, progress:false, history:false, center:false, transition:'none', backgroundTransition:'none' });
+
+  const slideId = '12-1';
+  let currentPhase = 1;
+
+  /* ── Phase switch ── */
+  function nextPhase() {
+    if (currentPhase === 1) {
+      setPhase(2);
+      dispatch('phase', '2');
+    } else {
+      setPhase(1);
+      dispatch('phase', '1');
+    }
+  }
+
+  function setPhase(phase) {
+    currentPhase = phase;
+    const answersRow = document.getElementById('answersRow');
+    const phaseBtn   = document.getElementById('phaseBtn');
+    const badgeLabel = document.getElementById('badgeLabel');
+    const icon1      = document.getElementById('iconPhase1');
+    const icon2      = document.getElementById('iconPhase2');
+
+    // Find the missing slot number from correct answer button
+    const correctBtn   = document.querySelector('.answer-btn[data-correct="true"]');
+    const missingSlot  = correctBtn ? correctBtn.dataset.missingSlot : '1';
+    const missingEl    = document.getElementById('slot-' + missingSlot);
+
+    if (phase === 2) {
+      // Show answers, hide one slot
+      answersRow.classList.add('visible');
+      if (missingEl) missingEl.classList.add('missing');
+      phaseBtn.textContent = '← Look again';
+      badgeLabel.textContent = 'What do you remember?';
+      icon1.style.display = 'none';
+      icon2.style.display = 'block';
+    } else {
+      // Hide answers, restore slot
+      answersRow.classList.remove('visible');
+      if (missingEl) missingEl.classList.remove('missing');
+      phaseBtn.textContent = 'What do you remember? →';
+      badgeLabel.textContent = 'Look and remember';
+      icon1.style.display = 'block';
+      icon2.style.display = 'none';
+      // Reset answer buttons
+      document.querySelectorAll('.answer-btn').forEach(b => b.classList.remove('used'));
+    }
+  }
+
+  /* ── Answer logic ── */
+  function handleAnswer(btn) {
+    if (btn.dataset.correct !== 'true') return; // no reaction on wrong buttons
+    if (btn.classList.contains('used')) {
+      // Toggle: remove photo from slot, restore button
+      const missingSlot = btn.dataset.missingSlot;
+      const slot = document.getElementById('slot-' + missingSlot);
+      if (slot) slot.classList.add('missing');
+      btn.classList.remove('used');
+      dispatch(btn.id, 'default');
+    } else {
+      // Place photo in missing slot
+      const missingSlot = btn.dataset.missingSlot;
+      const slot = document.getElementById('slot-' + missingSlot);
+      const img  = btn.querySelector('img');
+      if (slot && img) {
+        slot.classList.remove('missing');
+        const slotImg = slot.querySelector('img');
+        if (slotImg) { slotImg.style.display = 'block'; }
+      }
+      btn.classList.add('used');
+      dispatch(btn.id, 'used');
+    }
+  }
+
+  function dispatch(elementId, state) {
+    document.dispatchEvent(new CustomEvent('slide:stateChange', { detail: { slideId, elementId, state } }));
+  }
+
+  /* ── Sync: receive ── */
+  document.addEventListener('slide:remoteChange', (e) => {
+    const { elementId, state } = e.detail;
+    if (elementId === 'phase') { setPhase(parseInt(state)); return; }
+    const btn = document.getElementById(elementId);
+    if (!btn) return;
+    if (state === 'used') handleAnswer(btn);
+    if (state === 'default') { btn.classList.remove('used'); }
+  });
+
+  /* ── Reset ── */
+  Reveal.on('slidechanged', () => {
+    setPhase(1);
+  });
+</script>
+
+</body>
+</html>

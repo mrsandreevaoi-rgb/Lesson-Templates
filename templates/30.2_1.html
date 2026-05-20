@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Template 30.2 — Read and click</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@4.5.0/dist/reveal.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@4.5.0/dist/theme/white.css" />
+
+  <style>
+    :root {
+      --color-primary:       #9762FD;
+      --color-primary-light: #f1e9fb;
+      --color-primary-soft:  #F8F5FF;
+      --color-correct:       #70d65c;
+      --color-correct-light: #e8fce4;
+      --color-error:         #f65555;
+      --color-white:         #ffffff;
+      --color-primary-hover: #7e45e8;
+      --color-text-muted:    #475569;
+      --color-border:        #e2d5f8;
+
+      --font-base:   'Inter', system-ui, sans-serif;
+      --fw-semibold: 600;
+      --fs-sm:  0.875rem;
+      --fs-3xl: 3rem;
+
+      --radius-md:   14px;
+      --radius-xl:   28px;
+      --radius-pill: 50px;
+      --radius-full: 50%;
+
+      --shadow-sm:      0 1px 4px rgba(151,98,253,0.08);
+      --shadow-md:      0 4px 16px rgba(151,98,253,0.14);
+      --shadow-lg:      0 8px 32px rgba(151,98,253,0.20);
+      --shadow-correct: 0 4px 16px rgba(112,214,92,0.35);
+      --shadow-error:   0 4px 16px rgba(246,85,85,0.28);
+
+      --ease-out:      cubic-bezier(0.22,1,0.36,1);
+      --duration-fast: 150ms;
+      --duration-base: 240ms;
+    }
+
+    .reveal-viewport { background: #ffffff !important; }
+    .reveal { font-family: var(--font-base) !important; }
+    .reveal .slides { text-align: left !important; }
+    .reveal .slides section { top:0 !important; margin-top:0 !important; padding:0 !important; }
+
+    .slide-root {
+      width: 1600px;
+      height: 900px;
+      background: #ffffff;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 36px;
+      font-family: var(--font-base);
+      overflow: hidden;
+    }
+
+    .blob { position: absolute; border-radius: 50%; pointer-events: none; }
+    .blob-1 { width: 480px; height: 480px; top: -150px; right: -130px; background: radial-gradient(circle, var(--color-primary-light) 0%, transparent 70%); }
+    .blob-2 { width: 300px; height: 300px; bottom: -80px; left: -80px; background: radial-gradient(circle, #fff6ee 0%, transparent 70%); }
+
+    .instruction-badge {
+      position: absolute; top: 40px; left: 56px;
+      display: flex; align-items: center; gap: 10px;
+      background: var(--color-primary-light);
+      border-radius: var(--radius-pill);
+      padding: 8px 20px 8px 8px;
+      z-index: 10;
+    }
+
+    .badge-icon {
+      width: 40px; height: 40px;
+      background: var(--color-white);
+      border-radius: var(--radius-md);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: var(--shadow-sm);
+      flex-shrink: 0; overflow: hidden;
+    }
+
+    .badge-icon svg { width: 28px; height: 28px; }
+
+    .badge-label {
+      font-family: var(--font-base);
+      font-weight: var(--fw-semibold);
+      font-size: var(--fs-sm);
+      color: var(--color-primary);
+      white-space: nowrap;
+    }
+
+    /* TOP ROW: word LEFT, field RIGHT */
+    .top-row {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
+      gap: 64px;
+      width: 1300px;
+    }
+
+    .word-hint {
+      font-family: var(--font-base);
+      font-weight: var(--fw-semibold);
+      font-size: var(--fs-3xl);
+      color: var(--color-primary);
+      letter-spacing: -0.03em;
+      flex: 0 0 280px;
+      text-align: center;
+    }
+
+    .answer-field {
+      flex: 0 0 500px;
+      height: 310px;
+      border-radius: var(--radius-xl);
+      border: 3px dashed var(--color-border);
+      background: var(--color-primary-soft);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      transition: border-color var(--duration-base) var(--ease-out);
+    }
+
+    .answer-field.filled { border-style: solid; border-color: var(--color-correct); box-shadow: var(--shadow-correct); }
+
+    .field-qmark {
+      font-family: var(--font-base);
+      font-weight: var(--fw-semibold);
+      font-size: 6rem;
+      color: var(--color-border);
+      line-height: 1;
+      user-select: none;
+    }
+
+    .answer-field.filled .field-qmark { display: none; }
+
+    .field-photo {
+      position: absolute; inset: 0;
+      width: 100%; height: 100%;
+      object-fit: cover;
+      display: none;
+      border-radius: calc(var(--radius-xl) - 3px);
+    }
+
+    .answer-field.filled .field-photo { display: block; }
+
+    /* BOTTOM ROW: 3 buttons horizontal */
+    .bottom-row {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
+      gap: 32px;
+      width: 1300px;
+    }
+
+    /* Photo button — Reveal.js override prefix */
+    .reveal button.photo-btn,
+    button.photo-btn {
+      width: 380px;
+      height: 230px;
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+      position: relative;
+      cursor: pointer;
+      border: 3px solid var(--color-border);
+      box-shadow: var(--shadow-md);
+      background: var(--color-primary-soft);
+      padding: 0;
+      outline: none;
+      -webkit-appearance: none;
+      appearance: none;
+      transition: border-color var(--duration-base) var(--ease-out), box-shadow var(--duration-base) var(--ease-out), transform var(--duration-fast) var(--ease-out);
+    }
+
+    .reveal button.photo-btn:hover:not(.incorrect):not(.used),
+    button.photo-btn:hover:not(.incorrect):not(.used) {
+      border-color: var(--color-primary);
+      box-shadow: var(--shadow-lg);
+      transform: translateY(-3px);
+    }
+
+    .reveal button.photo-btn img,
+    button.photo-btn img {
+      width: 100%; height: 100%;
+      object-fit: cover;
+      display: block;
+      pointer-events: none;
+    }
+
+    .reveal button.photo-btn.incorrect,
+    button.photo-btn.incorrect {
+      border-color: var(--color-error) !important;
+      box-shadow: var(--shadow-error) !important;
+      animation: btnShake 0.4s var(--ease-out);
+    }
+
+    .reveal button.photo-btn.used,
+    button.photo-btn.used {
+      opacity: 0.35;
+      pointer-events: none;
+    }
+
+    @keyframes btnShake {
+      0%,100% { transform: translateX(0); }
+      20%     { transform: translateX(-6px); }
+      60%     { transform: translateX(6px); }
+    }
+
+    .card-number {
+      position: absolute; top: 14px; left: 14px;
+      width: 32px; height: 32px;
+      border-radius: var(--radius-full);
+      background: rgba(255,255,255,0.9);
+      color: var(--color-primary);
+      font-family: var(--font-base);
+      font-weight: var(--fw-semibold);
+      font-size: var(--fs-sm);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .btn-placeholder {
+      width: 100%; height: 100%;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 8px;
+      background: linear-gradient(135deg, var(--color-primary-light), var(--color-primary-soft));
+    }
+
+    .btn-placeholder span {
+      font-size: 0.65rem; font-weight: var(--fw-semibold);
+      color: var(--color-text-muted);
+      text-transform: uppercase; letter-spacing: 0.04em;
+      padding: 0 12px; text-align: center; word-break: break-all;
+    }
+  </style>
+</head>
+<body>
+
+<div class="reveal">
+  <div class="slides">
+    <section>
+      <div class="slide-root" id="slide-30-2">
+
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+
+        <!-- Badge -->
+        <div class="instruction-badge">
+          <div class="badge-icon">
+            <svg width="28" height="28" viewBox="0 0 52 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="11" y="15" width="30" height="24" rx="4" fill="#7e45e8" opacity="0.2" transform="translate(1 2)"/>
+              <rect x="10" y="14" width="14" height="24" rx="3" fill="#9762FD"/>
+              <rect x="28" y="14" width="14" height="24" rx="3" fill="#7e45e8"/>
+              <rect x="11" y="15" width="5" height="10" rx="2" fill="#c4a0fe" opacity="0.4"/>
+              <rect x="29" y="15" width="5" height="10" rx="2" fill="#b48dfd" opacity="0.3"/>
+              <path d="M13 25h9M13 28h7M13 31h8" stroke="white" stroke-width="1.5" stroke-linecap="round" opacity="0.7"/>
+              <path d="M30 25h9M30 28h7M30 31h8" stroke="white" stroke-width="1.5" stroke-linecap="round" opacity="0.5"/>
+              <rect x="23.5" y="14" width="5" height="24" rx="2" fill="#020617" opacity="0.18"/>
+              <rect x="24.5" y="15" width="2" height="5" rx="1" fill="white" opacity="0.2"/>
+            </svg>
+          </div>
+          <span class="badge-label">Read and click</span>
+        </div>
+
+        <!-- TOP ROW: word + answer field -->
+        <div class="top-row">
+          <div class="word-hint">{{WORD}}</div>
+          <div class="answer-field" id="answerField">
+            <span class="field-qmark">?</span>
+            <img class="field-photo" id="fieldPhoto" src="" alt="answer"/>
+          </div>
+        </div>
+
+        <!-- BOTTOM ROW: 3 photo buttons -->
+        <div class="bottom-row">
+
+          <button class="photo-btn" id="{{BUTTON_ID_1}}" data-correct="true" data-src="{{IMAGE_URL_1}}" onclick="handleClick(this)">
+            <div class="card-number">1</div>
+            <img src="{{IMAGE_URL_1}}" alt="option 1" onerror="this.style.display='none'; this.parentElement.querySelector('.btn-placeholder').style.display='flex';"/>
+            <div class="btn-placeholder" style="display:none;">
+              <svg width="36" height="36" viewBox="0 0 52 52" fill="none"><rect x="6" y="10" width="40" height="32" rx="6" fill="#9762FD" opacity="0.12"/><circle cx="19" cy="22" r="5" fill="#9762FD" opacity="0.3"/><path d="M6 34l12-10 8 7 6-5 14 10" stroke="#9762FD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.4"/></svg>
+              <span>{{IMAGE_URL_1}}</span>
+            </div>
+          </button>
+
+          <button class="photo-btn" id="{{BUTTON_ID_2}}" data-correct="false" data-src="{{IMAGE_URL_2}}" onclick="handleClick(this)">
+            <div class="card-number">2</div>
+            <img src="{{IMAGE_URL_2}}" alt="option 2" onerror="this.style.display='none'; this.parentElement.querySelector('.btn-placeholder').style.display='flex';"/>
+            <div class="btn-placeholder" style="display:none;">
+              <svg width="36" height="36" viewBox="0 0 52 52" fill="none"><rect x="6" y="10" width="40" height="32" rx="6" fill="#9762FD" opacity="0.12"/><circle cx="19" cy="22" r="5" fill="#9762FD" opacity="0.3"/><path d="M6 34l12-10 8 7 6-5 14 10" stroke="#9762FD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.4"/></svg>
+              <span>{{IMAGE_URL_2}}</span>
+            </div>
+          </button>
+
+          <button class="photo-btn" id="{{BUTTON_ID_3}}" data-correct="false" data-src="{{IMAGE_URL_3}}" onclick="handleClick(this)">
+            <div class="card-number">3</div>
+            <img src="{{IMAGE_URL_3}}" alt="option 3" onerror="this.style.display='none'; this.parentElement.querySelector('.btn-placeholder').style.display='flex';"/>
+            <div class="btn-placeholder" style="display:none;">
+              <svg width="36" height="36" viewBox="0 0 52 52" fill="none"><rect x="6" y="10" width="40" height="32" rx="6" fill="#9762FD" opacity="0.12"/><circle cx="19" cy="22" r="5" fill="#9762FD" opacity="0.3"/><path d="M6 34l12-10 8 7 6-5 14 10" stroke="#9762FD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.4"/></svg>
+              <span>{{IMAGE_URL_3}}</span>
+            </div>
+          </button>
+
+        </div>
+
+      </div>
+    </section>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@4.5.0/dist/reveal.js"></script>
+<script>
+  Reveal.initialize({ width:1600, height:900, margin:0, controls:false, progress:false, history:false, center:false, transition:'none', backgroundTransition:'none' });
+
+  const slideId = '30-2';
+
+  function handleClick(btn) {
+    const isCorrect = btn.dataset.correct === 'true';
+    const field = document.getElementById('answerField');
+    const photo = document.getElementById('fieldPhoto');
+
+    if (isCorrect) {
+      if (btn.classList.contains('used')) {
+        photo.src = ''; field.classList.remove('filled');
+        btn.classList.remove('used');
+        dispatch(btn.id, 'default');
+      } else {
+        photo.src = btn.dataset.src; field.classList.add('filled');
+        btn.classList.add('used');
+        dispatch(btn.id, 'used');
+      }
+    } else {
+      if (btn.classList.contains('incorrect')) {
+        btn.classList.remove('incorrect');
+        dispatch(btn.id, 'default');
+      } else {
+        btn.classList.add('incorrect');
+        dispatch(btn.id, 'incorrect');
+      }
+    }
+  }
+
+  function dispatch(id, state) {
+    document.dispatchEvent(new CustomEvent('slide:stateChange', { detail: { slideId, elementId: id, state } }));
+  }
+
+  document.addEventListener('slide:remoteChange', (e) => {
+    const { elementId, state } = e.detail;
+    const btn = document.getElementById(elementId);
+    if (!btn) return;
+    btn.classList.remove('used', 'incorrect');
+    if (state === 'used') { btn.classList.add('used'); handleClick(btn); }
+    if (state === 'incorrect') btn.classList.add('incorrect');
+  });
+
+  Reveal.on('slidechanged', () => {
+    document.getElementById('answerField').classList.remove('filled');
+    document.getElementById('fieldPhoto').src = '';
+    document.querySelectorAll('.photo-btn').forEach(b => b.classList.remove('used','incorrect'));
+  });
+</script>
+
+</body>
+</html>

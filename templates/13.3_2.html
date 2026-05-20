@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Template 13.3 — Play the memory game</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@4.5.0/dist/reveal.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@4.5.0/dist/theme/white.css" />
+
+  <style>
+    :root {
+      --color-primary:       #9762FD;
+      --color-primary-light: #f1e9fb;
+      --color-primary-soft:  #F8F5FF;
+      --color-accent:        #FE8B21;
+      --color-accent-light:  #fff0e0;
+      --color-accent-hover:  #e07a18;
+      --color-correct:       #70d65c;
+      --color-correct-light: #e8fce4;
+      --color-text:          #020617;
+      --color-white:         #ffffff;
+      --color-primary-hover: #7e45e8;
+      --color-text-muted:    #475569;
+      --color-border:        #e2d5f8;
+
+      --font-base:    'Inter', system-ui, sans-serif;
+      --fw-medium:    500;
+      --fw-semibold:  600;
+
+      --fs-sm:   0.875rem;
+      --fs-base: 1rem;
+      --fs-lg:   1.375rem;
+      --fs-xl:   1.75rem;
+      --fs-2xl:  2.25rem;
+
+      --radius-md:   14px;
+      --radius-lg:   20px;
+      --radius-xl:   28px;
+      --radius-pill: 50px;
+      --radius-full: 50%;
+
+      --shadow-sm:      0 1px 4px rgba(151,98,253,0.08);
+      --shadow-md:      0 4px 16px rgba(151,98,253,0.14);
+      --shadow-lg:      0 8px 32px rgba(151,98,253,0.20);
+      --shadow-accent:  0 4px 16px rgba(254,139,33,0.28);
+      --shadow-correct: 0 4px 16px rgba(112,214,92,0.35);
+
+      --ease-out:      cubic-bezier(0.22,1,0.36,1);
+      --duration-base: 240ms;
+      --duration-slow: 400ms;
+    }
+
+    .reveal-viewport { background: #ffffff !important; }
+    .reveal { font-family: var(--font-base) !important; }
+    .reveal .slides { text-align: left !important; }
+    .reveal .slides section {
+      top: 0 !important;
+      margin-top: 0 !important;
+      padding: 0 !important;
+    }
+
+    .slide-root {
+      width: 1600px;
+      height: 900px;
+      background: #ffffff;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-base);
+      overflow: hidden;
+    }
+
+    .blob {
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+    .blob-1 {
+      width: 440px; height: 440px;
+      top: -140px; right: -120px;
+      background: radial-gradient(circle, var(--color-primary-light) 0%, transparent 70%);
+    }
+    .blob-2 {
+      width: 300px; height: 300px;
+      bottom: -80px; left: -80px;
+      background: radial-gradient(circle, #fff6ee 0%, transparent 70%);
+    }
+
+    /* ── Instruction badge ── */
+    .instruction-badge {
+      position: absolute;
+      top: 40px;
+      left: 56px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--color-primary-light);
+      border-radius: var(--radius-pill);
+      padding: 8px 20px 8px 8px;
+      z-index: 10;
+    }
+
+    .badge-icon {
+      width: 40px;
+      height: 40px;
+      background: var(--color-white);
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow-sm);
+      flex-shrink: 0;
+    }
+
+    .badge-icon svg { width: 28px; height: 28px; }
+
+    .badge-label {
+      font-family: var(--font-base);
+      font-weight: var(--fw-semibold);
+      font-size: var(--fs-sm);
+      color: var(--color-primary);
+      white-space: nowrap;
+    }
+
+    /* ── Cards grid 4×2 ── */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      grid-template-rows: repeat(2, 1fr);
+      gap: 28px;
+      width: 1400px;
+      height: 640px;
+      margin-top: 100px;
+    }
+
+    /* ── Flip card ── */
+    .flip-card {
+      width: 100%;
+      height: 100%;
+      perspective: 1200px;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .flip-card.matched {
+      cursor: default;
+      pointer-events: none;
+    }
+
+    .flip-card-inner {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.55s var(--ease-out);
+      border-radius: var(--radius-xl);
+    }
+
+    .flip-card.flipped .flip-card-inner,
+    .flip-card.matched .flip-card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .flip-card-front,
+    .flip-card-back {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+    }
+
+    /* ── Orange card front (photo cards) ── */
+    .flip-card-front.orange {
+      background: var(--color-accent);
+      border: none;
+      box-shadow: 0 6px 0 var(--color-accent-hover), var(--shadow-accent);
+      transition:
+        box-shadow var(--duration-base) var(--ease-out),
+        transform  150ms var(--ease-out);
+    }
+
+    .flip-card:hover:not(.flipped):not(.matched) .flip-card-front.orange {
+      box-shadow: 0 6px 0 var(--color-accent-hover), 0 12px 40px rgba(254,139,33,0.40);
+      transform: translateY(-4px);
+    }
+
+    /* ── Purple card front (word cards) ── */
+    .flip-card-front.purple {
+      background: var(--color-primary);
+      border: none;
+      box-shadow: 0 6px 0 var(--color-primary-hover), var(--shadow-md);
+      transition:
+        box-shadow var(--duration-base) var(--ease-out),
+        transform  150ms var(--ease-out);
+    }
+
+    .flip-card:hover:not(.flipped):not(.matched) .flip-card-front.purple {
+      box-shadow: 0 6px 0 var(--color-primary-hover), var(--shadow-lg);
+      transform: translateY(-4px);
+    }
+
+    /* ── Back: photo ── */
+    .flip-card-back.photo {
+      transform: rotateY(180deg);
+      background: var(--color-accent-light);
+      border: 2.5px solid var(--color-accent);
+      box-shadow: var(--shadow-accent);
+    }
+
+    .flip-card.matched .flip-card-back.photo {
+      border-color: var(--color-correct);
+      box-shadow: var(--shadow-correct);
+    }
+
+    .flip-card-back.photo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .photo-placeholder {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: linear-gradient(135deg, #fff6ee, var(--color-accent-light));
+    }
+
+    .photo-placeholder span {
+      font-family: var(--font-base);
+      font-size: 0.65rem;
+      font-weight: var(--fw-semibold);
+      color: var(--color-text-muted);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 0 12px;
+      text-align: center;
+      word-break: break-all;
+    }
+
+    /* ── Back: word ── */
+    .flip-card-back.word {
+      transform: rotateY(180deg);
+      background: var(--color-primary-light);
+      border: 2.5px solid var(--color-primary);
+      box-shadow: var(--shadow-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .flip-card.matched .flip-card-back.word {
+      border-color: var(--color-correct);
+      background: var(--color-correct-light);
+      box-shadow: var(--shadow-correct);
+    }
+
+    .word-text {
+      font-family: var(--font-base);
+      font-weight: var(--fw-semibold);
+      font-size: var(--fs-2xl);
+      color: var(--color-primary);
+      letter-spacing: -0.02em;
+      text-align: center;
+      padding: 0 24px;
+      transition: color var(--duration-base);
+    }
+
+    .flip-card.matched .word-text {
+      color: #2e8a1f;
+    }
+
+    /* ── Card number dot ── */
+    .card-number {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-full);
+      background: rgba(255,255,255,0.9);
+      font-family: var(--font-base);
+      font-weight: var(--fw-semibold);
+      font-size: var(--fs-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2;
+    }
+
+    .card-number.orange { color: var(--color-accent); }
+    .card-number.purple { color: var(--color-primary); }
+
+    /* ── Match flash animation ── */
+    @keyframes matchFlash {
+      0%   { box-shadow: 0 0 0 0 rgba(112,214,92,0.7); }
+      50%  { box-shadow: 0 0 0 12px rgba(112,214,92,0); }
+      100% { box-shadow: var(--shadow-correct); }
+    }
+
+    .flip-card.matched .flip-card-back {
+      animation: matchFlash 0.5s var(--ease-out) forwards;
+    }
+
+    /* ── Wrong flash animation ── */
+    @keyframes wrongShake {
+      0%,100% { transform: rotateY(180deg) translateX(0); }
+      20%      { transform: rotateY(180deg) translateX(-6px); }
+      60%      { transform: rotateY(180deg) translateX(6px); }
+    }
+
+    .flip-card.wrong .flip-card-inner {
+      animation: wrongShake 0.4s var(--ease-out);
+    }
+  </style>
+</head>
+<body>
+
+<div class="reveal">
+  <div class="slides">
+    <section>
+      <div class="slide-root" id="slide-13-3">
+
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+
+        <!-- ── Instruction Badge ── -->
+        <div class="instruction-badge">
+          <div class="badge-icon">
+            <!-- Play icon -->
+            <svg viewBox="0 0 52 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="26" cy="27" r="16" fill="#7e45e8" opacity="0.3"/>
+              <circle cx="26" cy="26" r="16" fill="#9762FD"/>
+              <ellipse cx="23" cy="19" rx="7" ry="4" fill="#c4a0fe" opacity="0.35" transform="rotate(-15 23 19)"/>
+              <path d="M22 20v12l10-6-10-6z" fill="white"/>
+            </svg>
+          </div>
+          <span class="badge-label">Play the memory game</span>
+        </div>
+
+        <!-- ── Cards grid 4×2 ──
+             Row 1: 4 orange cards (photos), pair IDs: 1,2,3,4
+             Row 2: 4 purple cards (words), pair IDs: 1,2,3,4
+             Shuffle order via JS on init if needed — template keeps them in order
+        ── -->
+        <div class="cards-grid" id="cardsGrid">
+
+                    <!-- ROW 1: photo 1, photo 2, word 1, word 2 -->
+
+          <!-- pos 1 — Photo card 1 -->
+          <div class="flip-card" id="photo-{{BUTTON_ID_1}}" data-pair="pair-D" data-type="photo" onclick="handleClick(this)">
+            <div class="card-number orange">1</div>
+            <div class="flip-card-inner">
+              <div class="flip-card-front orange"></div>
+              <div class="flip-card-back photo">
+                <img src="{{IMAGE_URL_1}}" alt="{{WORD_1}}"
+                  onerror="this.style.display='none'; this.parentElement.querySelector('.photo-placeholder').style.display='flex';"/>
+                <div class="photo-placeholder" style="display:none;">
+                  <svg width="36" height="36" viewBox="0 0 52 52" fill="none">
+                    <rect x="6" y="10" width="40" height="32" rx="6" fill="#FE8B21" opacity="0.2"/>
+                    <circle cx="19" cy="22" r="5" fill="#FE8B21" opacity="0.4"/>
+                    <path d="M6 34l12-10 8 7 6-5 14 10" stroke="#FE8B21" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.5"/>
+                  </svg>
+                  <span>{{IMAGE_URL_1}}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- pos 2 — Photo card 2 -->
+          <div class="flip-card" id="photo-{{BUTTON_ID_2}}" data-pair="pair-C" data-type="photo" onclick="handleClick(this)">
+            <div class="card-number orange">2</div>
+            <div class="flip-card-inner">
+              <div class="flip-card-front orange"></div>
+              <div class="flip-card-back photo">
+                <img src="{{IMAGE_URL_2}}" alt="{{WORD_2}}"
+                  onerror="this.style.display='none'; this.parentElement.querySelector('.photo-placeholder').style.display='flex';"/>
+                <div class="photo-placeholder" style="display:none;">
+                  <svg width="36" height="36" viewBox="0 0 52 52" fill="none">
+                    <rect x="6" y="10" width="40" height="32" rx="6" fill="#FE8B21" opacity="0.2"/>
+                    <circle cx="19" cy="22" r="5" fill="#FE8B21" opacity="0.4"/>
+                    <path d="M6 34l12-10 8 7 6-5 14 10" stroke="#FE8B21" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.5"/>
+                  </svg>
+                  <span>{{IMAGE_URL_2}}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- pos 3 — Word card 1 -->
+          <div class="flip-card" id="word-{{BUTTON_ID_1}}" data-pair="pair-A" data-type="word" onclick="handleClick(this)">
+            <div class="card-number purple">3</div>
+            <div class="flip-card-inner">
+              <div class="flip-card-front purple"></div>
+              <div class="flip-card-back word">
+                <span class="word-text">{{WORD_1}}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- pos 4 — Word card 2 -->
+          <div class="flip-card" id="word-{{BUTTON_ID_2}}" data-pair="pair-B" data-type="word" onclick="handleClick(this)">
+            <div class="card-number purple">4</div>
+            <div class="flip-card-inner">
+              <div class="flip-card-front purple"></div>
+              <div class="flip-card-back word">
+                <span class="word-text">{{WORD_2}}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- ROW 2: photo 3, photo 4, word 3, word 4 -->
+
+          <!-- pos 5 — Photo card 3 -->
+          <div class="flip-card" id="photo-{{BUTTON_ID_3}}" data-pair="pair-B" data-type="photo" onclick="handleClick(this)">
+            <div class="card-number orange">5</div>
+            <div class="flip-card-inner">
+              <div class="flip-card-front orange"></div>
+              <div class="flip-card-back photo">
+                <img src="{{IMAGE_URL_3}}" alt="{{WORD_3}}"
+                  onerror="this.style.display='none'; this.parentElement.querySelector('.photo-placeholder').style.display='flex';"/>
+                <div class="photo-placeholder" style="display:none;">
+                  <svg width="36" height="36" viewBox="0 0 52 52" fill="none">
+                    <rect x="6" y="10" width="40" height="32" rx="6" fill="#FE8B21" opacity="0.2"/>
+                    <circle cx="19" cy="22" r="5" fill="#FE8B21" opacity="0.4"/>
+                    <path d="M6 34l12-10 8 7 6-5 14 10" stroke="#FE8B21" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.5"/>
+                  </svg>
+                  <span>{{IMAGE_URL_3}}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- pos 6 — Photo card 4 -->
+          <div class="flip-card" id="photo-{{BUTTON_ID_4}}" data-pair="pair-A" data-type="photo" onclick="handleClick(this)">
+            <div class="card-number orange">6</div>
+            <div class="flip-card-inner">
+              <div class="flip-card-front orange"></div>
+              <div class="flip-card-back photo">
+                <img src="{{IMAGE_URL_4}}" alt="{{WORD_4}}"
+                  onerror="this.style.display='none'; this.parentElement.querySelector('.photo-placeholder').style.display='flex';"/>
+                <div class="photo-placeholder" style="display:none;">
+                  <svg width="36" height="36" viewBox="0 0 52 52" fill="none">
+                    <rect x="6" y="10" width="40" height="32" rx="6" fill="#FE8B21" opacity="0.2"/>
+                    <circle cx="19" cy="22" r="5" fill="#FE8B21" opacity="0.4"/>
+                    <path d="M6 34l12-10 8 7 6-5 14 10" stroke="#FE8B21" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.5"/>
+                  </svg>
+                  <span>{{IMAGE_URL_4}}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- pos 7 — Word card 3 -->
+          <div class="flip-card" id="word-{{BUTTON_ID_3}}" data-pair="pair-C" data-type="word" onclick="handleClick(this)">
+            <div class="card-number purple">7</div>
+            <div class="flip-card-inner">
+              <div class="flip-card-front purple"></div>
+              <div class="flip-card-back word">
+                <span class="word-text">{{WORD_3}}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- pos 8 — Word card 4 -->
+          <div class="flip-card" id="word-{{BUTTON_ID_4}}" data-pair="pair-D" data-type="word" onclick="handleClick(this)">
+            <div class="card-number purple">8</div>
+            <div class="flip-card-inner">
+              <div class="flip-card-front purple"></div>
+              <div class="flip-card-back word">
+                <span class="word-text">{{WORD_4}}</span>
+              </div>
+            </div>
+          </div>
+
+        </div><!-- /cards-grid -->
+
+      </div><!-- /slide-root -->
+    </section>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@4.5.0/dist/reveal.js"></script>
+<script>
+  Reveal.initialize({
+    width:  1600,
+    height: 900,
+    margin: 0,
+    controls: false,
+    progress: false,
+    history:  false,
+    center:   false,
+    transition: 'none',
+    backgroundTransition: 'none',
+  });
+
+  /* ────────────────────────────────────────────────
+     MEMORY GAME LOGIC
+  ──────────────────────────────────────────────── */
+  const slideId = '13-3';
+
+  let firstCard  = null;   // first flipped card
+  let locked     = false;  // block clicks during check
+
+  function handleClick(card) {
+    if (locked) return;
+    if (card.classList.contains('matched')) return;
+    if (card.classList.contains('flipped')) return;
+    if (card === firstCard) return;
+
+    // Flip this card
+    card.classList.add('flipped');
+    dispatchState(card.id, 'flipped');
+
+    if (!firstCard) {
+      // First card of the pair
+      firstCard = card;
+      return;
+    }
+
+    // Second card — check for match
+    const second = card;
+    locked = true;
+
+    if (firstCard.dataset.pair === second.dataset.pair &&
+        firstCard.dataset.type !== second.dataset.type) {
+      // ✅ Match
+      setTimeout(() => {
+        firstCard.classList.add('matched');
+        second.classList.add('matched');
+        firstCard.classList.remove('flipped');
+        second.classList.remove('flipped');
+        dispatchState(firstCard.id, 'matched');
+        dispatchState(second.id, 'matched');
+        firstCard = null;
+        locked = false;
+      }, 600);
+    } else {
+      // ❌ No match — shake and flip back
+      setTimeout(() => {
+        firstCard.classList.add('wrong');
+        second.classList.add('wrong');
+      }, 300);
+
+      setTimeout(() => {
+        firstCard.classList.remove('flipped', 'wrong');
+        second.classList.remove('flipped', 'wrong');
+        dispatchState(firstCard.id, 'closed');
+        dispatchState(second.id, 'closed');
+        firstCard = null;
+        locked = false;
+      }, 1100);
+    }
+  }
+
+  function dispatchState(elementId, state) {
+    document.dispatchEvent(new CustomEvent('slide:stateChange', {
+      detail: { slideId, elementId, state }
+    }));
+  }
+
+  /* ── Sync: receive ── */
+  document.addEventListener('slide:remoteChange', (e) => {
+    const { elementId, state } = e.detail;
+    const card = document.getElementById(elementId);
+    if (!card) return;
+    if (state === 'flipped')  { card.classList.add('flipped'); card.classList.remove('matched'); }
+    if (state === 'matched')  { card.classList.add('matched'); card.classList.remove('flipped'); }
+    if (state === 'closed')   { card.classList.remove('flipped', 'matched', 'wrong'); }
+  });
+
+  /* ── Reset on slide change ── */
+  Reveal.on('slidechanged', () => {
+    document.querySelectorAll('.flip-card').forEach(c => {
+      c.classList.remove('flipped', 'matched', 'wrong');
+    });
+    firstCard = null;
+    locked = false;
+  });
+</script>
+
+</body>
+</html>

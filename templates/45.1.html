@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Template 45.1 — Click on the correct option (fill-in-the-blank)</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@4.5.0/dist/reveal.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@4.5.0/dist/theme/white.css" />
+
+  <style>
+    :root {
+      --color-primary:       #9762FD;
+      --color-primary-light: #f1e9fb;
+      --color-primary-soft:  #F8F5FF;
+      --color-accent:        #FE8B21;
+      --color-accent-light:  #fff0e0;
+      --color-accent-hover:  #e07a18;
+      --color-correct:       #70d65c;
+      --color-correct-light: #e8fce4;
+      --color-error:         #f65555;
+      --color-error-light:   #fef0f0;
+      --color-text:          #020617;
+      --color-white:         #ffffff;
+      --color-primary-hover: #7e45e8;
+      --color-text-muted:    #475569;
+      --color-border:        #e2d5f8;
+
+      --font-base:    'Inter', system-ui, sans-serif;
+      --fw-medium:    500;
+      --fw-semibold:  600;
+
+      --fs-sm:   0.875rem;
+      --fs-base: 1rem;
+      --fs-md:   1.125rem;
+      --fs-lg:   1.375rem;
+      --fs-xl:   1.75rem;
+      --fs-2xl:  2.25rem;
+
+      --radius-sm:   8px;
+      --radius-md:   14px;
+      --radius-lg:   20px;
+      --radius-xl:   28px;
+      --radius-pill: 50px;
+      --radius-full: 50%;
+
+      --shadow-sm:      0 1px 4px rgba(151,98,253,0.08);
+      --shadow-md:      0 4px 16px rgba(151,98,253,0.14);
+      --shadow-lg:      0 8px 32px rgba(151,98,253,0.20);
+      --shadow-correct: 0 4px 16px rgba(112,214,92,0.35);
+      --shadow-error:   0 4px 16px rgba(246,85,85,0.28);
+      --shadow-accent:  0 4px 16px rgba(254,139,33,0.28);
+
+      --ease-out:      cubic-bezier(0.22,1,0.36,1);
+      --duration-fast: 150ms;
+      --duration-base: 240ms;
+    }
+
+    .reveal-viewport { background: #ffffff !important; }
+    .reveal { font-family: var(--font-base) !important; }
+    .reveal .slides { text-align: left !important; }
+    .reveal .slides section {
+      top: 0 !important;
+      margin-top: 0 !important;
+      padding: 0 !important;
+    }
+
+    .slide-root {
+      width: 1600px;
+      height: 900px;
+      background: #ffffff;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-base);
+      overflow: hidden;
+    }
+
+    /* ── Blobs ── */
+    .blob {
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+    .blob-1 {
+      width: 440px; height: 440px;
+      top: -140px; right: -120px;
+      background: radial-gradient(circle, var(--color-primary-light) 0%, transparent 70%);
+    }
+    .blob-2 {
+      width: 280px; height: 280px;
+      bottom: -70px; left: -70px;
+      background: radial-gradient(circle, #fff6ee 0%, transparent 70%);
+    }
+
+    /* ── Instruction badge ── */
+    .instruction-badge {
+      position: absolute;
+      top: 40px;
+      left: 56px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--color-primary-light);
+      border-radius: var(--radius-pill);
+      padding: 8px 20px 8px 8px;
+      z-index: 10;
+    }
+
+    .badge-icon {
+      width: 40px;
+      height: 40px;
+      background: var(--color-white);
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow-sm);
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .badge-icon svg { width: 28px; height: 28px; }
+
+    .badge-label {
+      font-family: var(--font-base);
+      font-weight: var(--fw-semibold);
+      font-size: var(--fs-sm);
+      color: var(--color-primary);
+      white-space: nowrap;
+    }
+
+    /* ── Main layout: left (image + text) | right (buttons) ── */
+    .main-layout {
+      display: flex;
+      gap: 56px;
+      width: 1400px;
+      height: 720px;
+      margin-top: 40px;
+    }
+
+    /* ── Left column ── */
+    .left-col {
+      flex: 0 0 640px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    /* Image — top left */
+    .image-wrap {
+      flex: 0 0 380px;
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+      border: 2px solid var(--color-border);
+      box-shadow: var(--shadow-md);
+      background: var(--color-primary-soft);
+      position: relative;
+    }
+
+    .image-wrap img {
+      width: 100%;
+      height: 380px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .img-placeholder {
+      width: 100%;
+      height: 380px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      background: linear-gradient(135deg, var(--color-primary-light), var(--color-primary-soft));
+    }
+
+    .img-placeholder span {
+      font-size: 0.65rem;
+      font-weight: var(--fw-semibold);
+      color: var(--color-text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 0 16px;
+      text-align: center;
+      word-break: break-all;
+    }
+
+    /* Text with blanks — bottom left */
+    .text-block {
+      flex: 1;
+      background: var(--color-primary-soft);
+      border-radius: var(--radius-xl);
+      border: 2px solid var(--color-border);
+      padding: 28px 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 16px;
+    }
+
+    .text-sentence {
+      font-family: var(--font-base);
+      font-weight: var(--fw-medium);
+      font-size: var(--fs-lg);
+      color: var(--color-text);
+      line-height: 1.7;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ── Blank slot ── */
+    .blank {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 120px;
+      height: 40px;
+      border-radius: var(--radius-sm);
+      border: 2px dashed var(--color-primary);
+      background: var(--color-white);
+      padding: 0 12px;
+      font-weight: var(--fw-semibold);
+      font-size: var(--fs-md);
+      color: var(--color-primary);
+      transition:
+        background var(--duration-base) var(--ease-out),
+        border-color var(--duration-base) var(--ease-out),
+        color var(--duration-base) var(--ease-out);
+      cursor: default;
+      white-space: nowrap;
+    }
+
+    .blank.filled {
+      border-style: solid;
+      border-color: var(--color-correct);
+      background: var(--color-correct-light);
+      color: #2e8a1f;
+    }
+
+
+    /* ── Image size modifiers ── */
+    /* Usage: add class to .image-wrap */
+    /* Default: 380px | img-md: 280px | img-sm: 180px */
+    .image-wrap.img-md,
+    .image-wrap.img-md img,
+    .image-wrap.img-md .img-placeholder { height: 280px; flex: 0 0 280px; }
+
+    .image-wrap.img-sm,
+    .image-wrap.img-sm img,
+    .image-wrap.img-sm .img-placeholder { height: 180px; flex: 0 0 180px; }
+
+    /* ── Right column: buttons ── */
+    .right-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 20px;
+    }
+
+    /* ── Answer button ── */
+    .reveal .answer-btn,
+    .answer-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px 28px;
+      border-radius: var(--radius-lg);
+      border: 3px solid var(--color-accent);
+      background: var(--color-accent-light);
+      font-family: var(--font-base);
+      font-weight: var(--fw-semibold);
+      font-size: var(--fs-md);
+      color: var(--color-accent);
+      cursor: pointer;
+      outline: none;
+      width: 100%;
+      min-height: 80px;
+      box-shadow: 0 4px 0 var(--color-accent-hover), var(--shadow-accent);
+      transition:
+        border-color var(--duration-base) var(--ease-out),
+        background   var(--duration-base) var(--ease-out),
+        color        var(--duration-base) var(--ease-out),
+        box-shadow   var(--duration-base) var(--ease-out),
+        transform    var(--duration-fast) var(--ease-out),
+        opacity      var(--duration-base) var(--ease-out);
+    }
+
+    .reveal .answer-btn:hover:not(.used):not(.incorrect),
+    .answer-btn:hover:not(.used):not(.incorrect) {
+      box-shadow: 0 4px 0 var(--color-accent-hover), 0 8px 28px rgba(254,139,33,0.36);
+      transform: translateY(-2px);
+    }
+
+    /* Correct → placed in blank, button fades */
+    .reveal .answer-btn.used,
+    .answer-btn.used {
+      opacity: 0.35;
+      pointer-events: none;
+      transform: none;
+      box-shadow: none;
+    }
+
+    /* Incorrect → red, stays */
+    .reveal .answer-btn.incorrect,
+    .answer-btn.incorrect {
+      border-color: var(--color-error);
+      background: var(--color-error-light);
+      color: #c42020;
+      box-shadow: 0 4px 0 #b81c1c, var(--shadow-error);
+    }
+
+    /* Toggle back from incorrect → orange */
+    .reveal .answer-btn.incorrect:hover,
+    .answer-btn.incorrect:hover {
+      transform: translateY(-2px);
+    }
+  </style>
+</head>
+<body>
+
+<div class="reveal">
+  <div class="slides">
+    <section>
+      <div class="slide-root" id="slide-45-1">
+
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+
+        <!-- ── Instruction Badge ── -->
+        <div class="instruction-badge">
+          <div class="badge-icon">
+            <!-- Click icon -->
+            <svg width="28" height="28" viewBox="0 0 52 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <ellipse cx="26" cy="44" rx="8" ry="3" fill="#9762FD" opacity="0.15"/>
+              <path d="M18 12l16 14-8 1-4 9-4-24z" fill="#9762FD"/>
+              <path d="M18 12l6 15-4-3 3-12z" fill="#c4a0fe" opacity="0.5"/>
+              <circle cx="31" cy="24" r="4" stroke="#FE8B21" stroke-width="2" opacity="0.8"/>
+              <circle cx="31" cy="24" r="7.5" stroke="#FE8B21" stroke-width="1.4" opacity="0.4"/>
+            </svg>
+          </div>
+          <span class="badge-label">Click on the correct option</span>
+        </div>
+
+        <!-- ── Main layout ── -->
+        <div class="main-layout">
+
+          <!-- ── Left column ── -->
+          <div class="left-col">
+
+            <!-- Image -->
+            <div class="image-wrap">
+              <img src="{{IMAGE_URL}}" alt="context image"
+                onerror="this.style.display='none'; this.parentElement.querySelector('.img-placeholder').style.display='flex';"/>
+              <div class="img-placeholder" style="display:none;">
+                <svg width="48" height="48" viewBox="0 0 52 52" fill="none">
+                  <rect x="6" y="10" width="40" height="32" rx="6" fill="#9762FD" opacity="0.12"/>
+                  <circle cx="19" cy="22" r="5" fill="#9762FD" opacity="0.3"/>
+                  <path d="M6 34l12-10 8 7 6-5 14 10" stroke="#9762FD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.4"/>
+                </svg>
+                <span>{{IMAGE_URL}}</span>
+              </div>
+            </div>
+
+            <!-- Text with blanks -->
+            <div class="text-block">
+              <!-- Sentence 1 -->
+              <div class="text-sentence">
+                {{TEXT_BEFORE_BLANK_1}}
+                <span class="blank" id="blank-1" data-answer="{{CORRECT_ANSWER_1}}"></span>
+                {{TEXT_AFTER_BLANK_1}}
+              </div>
+              <!-- Sentence 2 (optional — remove if not needed) -->
+              <div class="text-sentence">
+                {{TEXT_BEFORE_BLANK_2}}
+                <span class="blank" id="blank-2" data-answer="{{CORRECT_ANSWER_2}}"></span>
+                {{TEXT_AFTER_BLANK_2}}
+              </div>
+            </div>
+
+          </div><!-- /left-col -->
+
+          <!-- ── Right column: always 4 buttons ── -->
+          <!--
+            LOGIC:
+            1 blank  → 1 correct  + 3 wrong  = 4 buttons
+            2 blanks → 2 correct  + 2 wrong  = 4 buttons
+            3 blanks → 3 correct  + 1 wrong  = 4 buttons
+
+            For correct buttons: set data-correct="true" and data-blank="blank-N"
+            For wrong buttons:   set data-correct="false" (no data-blank needed)
+            Always keep exactly 4 buttons total.
+          -->
+          <div class="right-col">
+
+            <!-- Button 1 -->
+            <button class="answer-btn" id="{{BUTTON_ID_1}}"
+              data-correct="true"
+              data-word="{{ANSWER_1}}"
+              data-blank="blank-1"
+              onclick="handleAnswer(this)">
+              {{ANSWER_1}}
+            </button>
+
+            <!-- Button 2 -->
+            <button class="answer-btn" id="{{BUTTON_ID_2}}"
+              data-correct="true"
+              data-word="{{ANSWER_2}}"
+              data-blank="blank-2"
+              onclick="handleAnswer(this)">
+              {{ANSWER_2}}
+            </button>
+
+            <!-- Button 3 -->
+            <button class="answer-btn" id="{{BUTTON_ID_3}}"
+              data-correct="true"
+              data-word="{{ANSWER_3}}"
+              data-blank="blank-3"
+              onclick="handleAnswer(this)">
+              {{ANSWER_3}}
+            </button>
+
+            <!-- Button 4 — always wrong -->
+            <button class="answer-btn" id="{{BUTTON_ID_4}}"
+              data-correct="false"
+              data-word="{{WRONG_ANSWER}}"
+              onclick="handleAnswer(this)">
+              {{WRONG_ANSWER}}
+            </button>
+
+          </div><!-- /right-col -->
+
+        </div><!-- /main-layout -->
+
+      </div><!-- /slide-root -->
+    </section>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@4.5.0/dist/reveal.js"></script>
+<script>
+  Reveal.initialize({
+    width:  1600,
+    height: 900,
+    margin: 0,
+    controls: false,
+    progress: false,
+    history:  false,
+    center:   false,
+    transition: 'none',
+    backgroundTransition: 'none',
+  });
+
+  /* ────────────────────────────────────────────────
+     FILL-IN-THE-BLANK LOGIC
+
+     Correct button:
+       - First click  → word appears in blank, button fades (used)
+       - Toggle: click used-blank → clears blank, button returns
+
+     Incorrect button:
+       - First click  → red
+       - Second click → back to orange (toggle)
+  ──────────────────────────────────────────────── */
+  const slideId = '45-1';
+
+  function handleAnswer(btn) {
+    const isCorrect = btn.dataset.correct === 'true';
+
+    if (isCorrect) {
+      const blankId = btn.dataset.blank;
+      const blank = document.getElementById(blankId);
+      if (!blank) return;
+
+      if (btn.classList.contains('used')) {
+        // Toggle: remove word from blank, restore button
+        blank.textContent = '';
+        blank.classList.remove('filled');
+        btn.classList.remove('used');
+        dispatchState(btn.id, 'default');
+        dispatchState(blankId, 'empty');
+      } else {
+        // Place word in blank
+        blank.textContent = btn.dataset.word;
+        blank.classList.add('filled');
+        btn.classList.add('used');
+        dispatchState(btn.id, 'used');
+        dispatchState(blankId, 'filled:' + btn.dataset.word);
+      }
+    } else {
+      // Incorrect: toggle red ↔ orange
+      if (btn.classList.contains('incorrect')) {
+        btn.classList.remove('incorrect');
+        dispatchState(btn.id, 'default');
+      } else {
+        btn.classList.add('incorrect');
+        dispatchState(btn.id, 'incorrect');
+      }
+    }
+  }
+
+  function dispatchState(elementId, state) {
+    document.dispatchEvent(new CustomEvent('slide:stateChange', {
+      detail: { slideId, elementId, state }
+    }));
+  }
+
+  /* ── Sync: receive ── */
+  document.addEventListener('slide:remoteChange', (e) => {
+    const { elementId, state } = e.detail;
+    const el = document.getElementById(elementId);
+    if (!el) return;
+
+    if (el.classList.contains('answer-btn')) {
+      el.classList.remove('used', 'incorrect');
+      if (state === 'used')      el.classList.add('used');
+      if (state === 'incorrect') el.classList.add('incorrect');
+    }
+
+    if (el.classList.contains('blank')) {
+      if (state === 'empty') {
+        el.textContent = '';
+        el.classList.remove('filled');
+      } else if (state.startsWith('filled:')) {
+        el.textContent = state.replace('filled:', '');
+        el.classList.add('filled');
+      }
+    }
+  });
+
+  /* ── Reset on slide change ── */
+  Reveal.on('slidechanged', () => {
+    document.querySelectorAll('.answer-btn').forEach(b => {
+      b.classList.remove('used', 'incorrect');
+    });
+    document.querySelectorAll('.blank').forEach(b => {
+      b.textContent = '';
+      b.classList.remove('filled');
+    });
+  });
+</script>
+
+</body>
+</html>
